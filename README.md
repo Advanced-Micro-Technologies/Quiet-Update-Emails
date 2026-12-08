@@ -2,7 +2,7 @@
 
 Silences the routine "update succeeded" emails WordPress sends after automatic updates, keeps the failure alerts, and logs every core, plugin and theme update.
 
-Version 3.0.1. Successor to [Disable Auto-Update Success Emails](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/eda95e306c6c733d480010a2ba6df418b8911fd8/disable_update_emails) 2.1, which is no longer kept in this repository.
+Version 3.0.1. Successor to [Disable Auto-Update Success Emails](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/eda95e306c6c733d480010a2ba6df418b8911fd8/disable_update_emails) 2.1, whose code stays in the history of the [Wordpress-Plugins](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins) repository, where this plugin also lived until version 3.0.1.
 
 **Available in the WordPress.org plugin directory: [wordpress.org/plugins/quiet-update-emails](https://wordpress.org/plugins/quiet-update-emails/).** See [Installation](#installation).
 
@@ -64,7 +64,7 @@ Updates arrive through the normal WordPress update screen, or by themselves if y
 
 The ZIP in this folder is the same release as the one on WordPress.org. Use it where a site cannot reach WordPress.org, or to install a build before it is published.
 
-1. Download [`quiet-update-emails.zip`](quiet-update-emails.zip) from this folder.
+1. Download [`quiet-update-emails.zip`](quiet-update-emails.zip) from this repository.
 2. In WordPress, go to **Plugins → Add Plugin → Upload Plugin**, choose the ZIP, click **Install Now**, then **Activate**. On multisite, network-activate it.
 
 Or with WP-CLI:
@@ -313,7 +313,7 @@ Everything global is prefixed `proadvanced_update_emails_` / `PROADVANCED_UPDATE
 
 ## License
 
-GPLv2 or later. See [LICENSE](../LICENSE).
+GPLv2 or later. See [LICENSE](LICENSE).
 
 Copyright (C) 2026 Advanced Micro Technologies, LLC
 

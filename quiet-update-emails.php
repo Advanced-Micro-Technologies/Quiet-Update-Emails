@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Quiet Update Emails
- * Plugin URI:        https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/main/quiet-update-emails
+ * Plugin URI:        https://github.com/Advanced-Micro-Technologies/Quiet-Update-Emails
  * Description:       Silences routine automatic update emails, keeps the failure alerts, and logs every core, plugin and theme update.
  * Version:           3.0.1
  * Requires at least: 5.5.1

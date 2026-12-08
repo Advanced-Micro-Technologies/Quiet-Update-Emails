@@ -55,7 +55,7 @@ The plugin makes no external requests, loads nothing from other servers and does
 
 = Development =
 
-Source code, issues and full documentation: [github.com/Advanced-Micro-Technologies/Wordpress-Plugins](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/main/quiet-update-emails)
+Source code, issues and full documentation: [github.com/Advanced-Micro-Technologies/Quiet-Update-Emails](https://github.com/Advanced-Micro-Technologies/Quiet-Update-Emails)
 
 == Installation ==
 
