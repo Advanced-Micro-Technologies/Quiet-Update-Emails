@@ -1,0 +1,81 @@
+name: Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: PHP ${{ matrix.php }} syntax
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The plugin declares "Requires PHP: 7.0", which is older than the
+        # WordPress test suite supports, so the oldest versions get a syntax check.
+        php: [ '7.0', '7.1', '7.2', '7.3' ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+      - name: Check plugin files
+        run: |
+          find . -name '*.php' -not -path './vendor/*' -not -path './tests/*' -print0 \
+            | xargs -0 -n1 php -l
+
+  phpunit:
+    name: PHP ${{ matrix.php }}${{ matrix.multisite && ' multisite' || '' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5' ]
+        multisite: [ false ]
+        include:
+          - php: '8.3'
+            multisite: true
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      WP_TESTS_DB_HOST: 127.0.0.1:3306
+      WP_TESTS_DB_USER: root
+      WP_TESTS_DB_PASSWORD: root
+      WP_TESTS_DB_NAME: wordpress_test
+      WP_MULTISITE: ${{ matrix.multisite && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+          tools: composer:v2
+      - name: Install test dependencies
+        # No lock file: each PHP version gets the latest WordPress and the
+        # newest PHPUnit 9 it supports.
+        run: composer update --no-interaction --no-progress --prefer-dist
+      - name: Run tests
+        run: vendor/bin/phpunit

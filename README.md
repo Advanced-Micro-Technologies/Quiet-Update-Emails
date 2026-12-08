@@ -283,6 +283,20 @@ Deactivating removes the daily clean-up event. Deleting the plugin from the Plug
 
 Everything global is prefixed `proadvanced_update_emails_` / `PROADVANCED_UPDATE_EMAILS`, and the classes live in the `ProAdvanced\UpdateEmails` namespace. The release ZIP contains the plugin files only (no `README.md`, no ZIP).
 
+### Tests
+
+`tests/` holds a PHPUnit suite that runs against the WordPress test library. It checks that success emails for core, plugin and theme auto-updates are suppressed or sent according to the settings, that failure emails still go out, and that the update log records entries. GitHub Actions runs it on every pull request on PHP 7.4 to 8.5 (plus a multisite run), and checks the plugin files' syntax on PHP 7.0 to 7.3.
+
+To run it locally you need PHP 7.4 or later, Composer and a MySQL or MariaDB database that the suite may empty:
+
+```bash
+composer update
+WP_TESTS_DB_USER=root WP_TESTS_DB_PASSWORD=secret vendor/bin/phpunit
+WP_MULTISITE=1 vendor/bin/phpunit   # the same tests on multisite
+```
+
+`WP_TESTS_DB_HOST` (default `127.0.0.1`) and `WP_TESTS_DB_NAME` (default `wordpress_test`) are also read. Composer and the tests are for development only; nothing from them is in the release ZIP.
+
 ---
 
 ## Changelog
