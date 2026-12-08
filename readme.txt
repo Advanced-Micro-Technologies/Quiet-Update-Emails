@@ -65,11 +65,11 @@ Source code, issues and full documentation: [github.com/Advanced-Micro-Technolog
 
 **Configuring many sites without the settings screen**
 
-All settings live in one array option, `proadvanced_update_emails_settings`. Any key you leave out keeps its default. With WP-CLI:
+All settings live in one array option, `proadvanced_update_emails_settings`. A key you leave out keeps its current value, or its default if it was never set. With WP-CLI:
 
 `wp option update proadvanced_update_emails_settings '{"recipients":"ops@example.com","subject_tags":true}' --format=json`
 
-On multisite use `wp site option` instead of `wp option`.
+To go back to the defaults, run `wp option delete proadvanced_update_emails_settings`. On multisite use `wp site option` instead of `wp option`.
 
 You can also fix settings in `wp-config.php`. A value set this way wins over the settings screen, which then shows the field as read-only:
 

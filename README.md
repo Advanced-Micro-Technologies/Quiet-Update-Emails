@@ -158,9 +158,9 @@ Precedence, highest first: **constant → filter → saved option → defaults**
 
 ### WP-CLI
 
-All settings are one array option, `proadvanced_update_emails_settings`, so the standard option commands work. Keys you leave out keep their defaults, and values are validated when written.
+All settings are one array option, `proadvanced_update_emails_settings`, so the standard option commands work. Keys you leave out keep their current value (or their default, if they were never set), and values are validated when written.
 
-Set several values at once:
+Set several values at once, leaving the others as they are:
 
 ```bash
 wp option update proadvanced_update_emails_settings '{"recipients":"ops@example.com","subject_tags":true}' --format=json

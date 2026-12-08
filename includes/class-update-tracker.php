@@ -23,7 +23,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * hooks. Instead the results WordPress passes to `automatic_updates_complete`
  * are logged, because only they include fatal-error rollbacks, and all pending
  * entries are then discarded. If that action never fires because the request
- * died, the pending entries are written on shutdown instead.
+ * died, the pending entries are written on shutdown instead. If the run ends
+ * without that action because nothing was updated, the end of the
+ * `wp_maybe_auto_update` event closes it.
  *
  * Known limits, where WordPress gives plugins nothing reliable to go on:
  *
@@ -85,6 +87,7 @@ class Update_Tracker {
 
 		add_action( 'pre_auto_update', array( $this, 'on_pre_auto_update' ), 10, 2 );
 		add_action( 'automatic_updates_complete', array( $this, 'on_automatic_complete' ) );
+		add_action( 'wp_maybe_auto_update', array( $this, 'on_automatic_run_end' ), PHP_INT_MAX );
 
 		add_filter( 'upgrader_package_options', array( $this, 'on_package_options' ), PHP_INT_MAX );
 		add_filter( 'upgrader_pre_download', array( $this, 'on_pre_download' ), PHP_INT_MAX, 4 );
@@ -149,6 +152,26 @@ class Update_Tracker {
 		$this->auto    = false;
 
 		Update_Log::add( $entries );
+	}
+
+	/**
+	 * Runs after WordPress's background update event has finished.
+	 *
+	 * WordPress skips automatic_updates_complete when nothing ended up in its
+	 * results, for example when the only candidate was a core update that it
+	 * then found locked or already current. Without this, the rest of the
+	 * request would still count as an automatic run, and a later update in the
+	 * same request would only be logged on shutdown, labelled Automatic.
+	 *
+	 * @return void
+	 */
+	public function on_automatic_run_end() {
+		if ( ! $this->auto ) {
+			return;
+		}
+
+		$this->auto = false;
+		$this->flush_all();
 	}
 
 	/**
@@ -398,12 +421,21 @@ class Update_Tracker {
 
 		$this->overwrite = array();
 
+		// Plugins are identified by their main file elsewhere in the log, as WordPress does.
+		$item = $folder;
+		if ( 'plugin' === $package_type ) {
+			$file = $this->find_plugin_file( $folder, $name );
+			if ( '' !== $file ) {
+				$item = $file;
+			}
+		}
+
 		Update_Log::add(
 			array(
 				array(
 					't'      => time(),
 					'type'   => $package_type,
-					'item'   => $folder,
+					'item'   => $item,
 					'name'   => '' !== $name ? $name : $folder,
 					'old'    => $old,
 					'new'    => $new,
@@ -840,6 +872,57 @@ class Update_Tracker {
 	}
 
 	/**
+	 * Finds the main file of a plugin in an installed folder.
+	 *
+	 * @param string $folder Folder name inside the plugins directory.
+	 * @param string $name   Plugin name, used when the folder holds several plugins.
+	 * @return string Plugin file such as "folder/plugin.php", or '' when not found.
+	 */
+	private function find_plugin_file( $folder, $name ) {
+		$plugins = $this->read_folder_plugins( $folder );
+
+		foreach ( $plugins as $file => $installed ) {
+			if ( '' !== $name && $installed['name'] === $name ) {
+				return $file;
+			}
+		}
+
+		return 1 === count( $plugins ) ? (string) key( $plugins ) : '';
+	}
+
+	/**
+	 * Reads the plugin headers of every PHP file at the top of a plugin folder.
+	 *
+	 * @param string $folder Folder name inside the plugins directory.
+	 * @return array[] Plugin file => array with 'name' and 'version', for files that have a "Plugin Name" header.
+	 */
+	private function read_folder_plugins( $folder ) {
+		$plugins = array();
+
+		if ( '' === $folder || 0 !== validate_file( $folder ) ) {
+			return $plugins;
+		}
+
+		$files = glob( WP_PLUGIN_DIR . '/' . $folder . '/*.php' );
+
+		foreach ( array_slice( (array) $files, 0, 100 ) as $file ) {
+			if ( ! is_string( $file ) ) {
+				continue;
+			}
+
+			$item      = $folder . '/' . wp_basename( $file );
+			$installed = $this->read_installed( 'plugin', $item );
+
+			// read_installed() falls back to the path when there is no "Plugin Name" header.
+			if ( $installed['name'] !== $item ) {
+				$plugins[ $item ] = $installed;
+			}
+		}
+
+		return $plugins;
+	}
+
+	/**
 	 * Lists the plugins or the theme found in an installed folder.
 	 *
 	 * @param string $type   'plugin' or 'theme'.
@@ -862,14 +945,8 @@ class Update_Tracker {
 			return $versions;
 		}
 
-		$files = glob( WP_PLUGIN_DIR . '/' . $folder . '/*.php' );
-
-		foreach ( array_slice( (array) $files, 0, 100 ) as $file ) {
-			$item      = $folder . '/' . wp_basename( $file );
-			$installed = $this->read_installed( 'plugin', $item );
-
-			// read_installed() falls back to the path when there is no "Plugin Name" header.
-			if ( $installed['name'] !== $item && '' !== $installed['version'] ) {
+		foreach ( $this->read_folder_plugins( $folder ) as $installed ) {
+			if ( '' !== $installed['version'] ) {
 				$versions[ $installed['name'] ] = $installed['version'];
 			}
 		}
