@@ -3,7 +3,7 @@ Contributors: webshaun
 Tags: auto-update, email, notifications, updates, update log
 Requires at least: 5.5.1
 Tested up to: 7.1
-Stable tag: 3.0.1
+Stable tag: 3.0.2
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -128,6 +128,13 @@ Both options (settings and log) and the daily clean-up event.
 
 == Changelog ==
 
+= 3.0.2 =
+* Fixed: a WP-CLI `wp option update` with only some settings no longer resets the others to their defaults.
+* Fixed: a plugin replaced by uploading a ZIP is now logged by its plugin file.
+* Fixed: an update made after a background update run that updated nothing is now logged as manual.
+* Fixed: percent signs in subject tags and update log notes are kept.
+* The plugin now has its own GitHub repository; the plugin and documentation links point there.
+
 = 3.0.1 =
 * Fixed: when two updates were logged at the same moment, one of the two log entries could be lost. Log writes now take a short lock and re-read the log first. Emails were never affected.
 * Documentation: the update log's limit of 500 entries is now stated on this page.
@@ -144,6 +151,9 @@ Both options (settings and log) and the daily clean-up event.
 * New: configuration by constant, filter or WP-CLI.
 
 == Upgrade Notice ==
+
+= 3.0.2 =
+Fixes four small update log and settings issues, including a WP-CLI settings update that could reset other saved settings. No settings change.
 
 = 3.0.1 =
 Fixes a rare case where an update log entry could be lost when two updates finished at the same moment. No settings change.

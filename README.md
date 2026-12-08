@@ -2,7 +2,7 @@
 
 Silences the routine "update succeeded" emails WordPress sends after automatic updates, keeps the failure alerts, and logs every core, plugin and theme update.
 
-Version 3.0.1. Successor to [Disable Auto-Update Success Emails](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/eda95e306c6c733d480010a2ba6df418b8911fd8/disable_update_emails) 2.1, whose code stays in the history of the [Wordpress-Plugins](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins) repository, where this plugin also lived until version 3.0.1.
+Version 3.0.2. Successor to [Disable Auto-Update Success Emails](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/eda95e306c6c733d480010a2ba6df418b8911fd8/disable_update_emails) 2.1, whose code stays in the history of the [Wordpress-Plugins](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins) repository, where this plugin also lived until version 3.0.1.
 
 **Available in the WordPress.org plugin directory: [wordpress.org/plugins/quiet-update-emails](https://wordpress.org/plugins/quiet-update-emails/).** See [Installation](#installation).
 
@@ -300,6 +300,14 @@ WP_MULTISITE=1 vendor/bin/phpunit   # the same tests on multisite
 ---
 
 ## Changelog
+
+### 3.0.2
+
+- Fixed: a WP-CLI `wp option update` with only some settings no longer resets the others to their defaults. Settings left out keep their saved value, or follow the default if they were never saved. Use `wp option delete` to go back to the defaults.
+- Fixed: a plugin replaced by uploading a ZIP is now logged by its plugin file (`foo/foo.php`), like every other plugin entry, instead of by its folder.
+- Fixed: an update made in the same request after a background update run that updated nothing is now logged straight away and labelled Manual, instead of at shutdown as Automatic.
+- Fixed: percent signs in subject tags and update log notes are kept (`[100%FA]` used to become `[100]`).
+- The plugin now has its own repository, [Advanced-Micro-Technologies/Quiet-Update-Emails](https://github.com/Advanced-Micro-Technologies/Quiet-Update-Emails); the Plugin URI and the WordPress.org page link there.
 
 ### 3.0.1
 
