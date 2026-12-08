@@ -393,7 +393,7 @@ class Update_Log {
 			return '';
 		}
 
-		$value = sanitize_text_field( wp_strip_all_tags( (string) $value ) );
+		$value = Settings::sanitize_text( wp_strip_all_tags( (string) $value ) );
 
 		// WordPress provides mb_substr() even when the mbstring extension is missing.
 		return mb_substr( $value, 0, $length );

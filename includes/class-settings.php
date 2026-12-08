@@ -309,11 +309,12 @@ class Settings {
 	/**
 	 * Sanitize callback for the option.
 	 *
-	 * Keys missing from the input are left out of the stored array, so they
-	 * keep following the defaults. That makes partial writes such as
-	 * `wp option update` with a single key behave as expected. Keys fixed by
-	 * the constant are disabled in the form and therefore never submitted;
-	 * their previously saved value is kept.
+	 * Keys missing from the input keep their saved value, or keep following
+	 * the default when nothing was saved for them. That makes partial writes
+	 * such as `wp option update` with a single key change only that key
+	 * instead of resetting everything else. The settings form always submits
+	 * every key it can edit; keys fixed by the constant are disabled in the
+	 * form and so are covered by the same rule.
 	 *
 	 * @param mixed $input Submitted value.
 	 * @return array
@@ -332,7 +333,7 @@ class Settings {
 					$rejected = $parsed['invalid'];
 				}
 				$output[ $key ] = self::normalize( $key, $input[ $key ], $default );
-			} elseif ( self::is_locked( $key ) && array_key_exists( $key, $saved ) ) {
+			} elseif ( array_key_exists( $key, $saved ) ) {
 				$output[ $key ] = self::normalize( $key, $saved[ $key ], $default );
 			}
 		}
@@ -353,6 +354,28 @@ class Settings {
 		}
 
 		return $output;
+	}
+
+	/**
+	 * Turns a value into plain, single-line text, keeping percent signs.
+	 *
+	 * Works like sanitize_text_field(), which also deletes anything that looks
+	 * like a percent-encoded byte, so "[100%FA]" would become "[100]". Percent
+	 * signs are swapped for a control character that sanitize_text_field()
+	 * leaves alone, then swapped back.
+	 *
+	 * @param mixed $value Raw value.
+	 * @return string Empty for a value that is not scalar.
+	 */
+	public static function sanitize_text( $value ) {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+
+		$placeholder = "\x01";
+		$value       = str_replace( array( $placeholder, '%' ), array( '', $placeholder ), (string) $value );
+
+		return str_replace( $placeholder, '%', sanitize_text_field( $value ) );
 	}
 
 	/**
@@ -401,7 +424,7 @@ class Settings {
 					return $fallback;
 				}
 				// WordPress provides mb_substr() even when the mbstring extension is missing.
-				$tag = mb_substr( sanitize_text_field( (string) $value ), 0, self::TAG_MAX_LENGTH );
+				$tag = mb_substr( self::sanitize_text( $value ), 0, self::TAG_MAX_LENGTH );
 
 				return trim( $tag );
 

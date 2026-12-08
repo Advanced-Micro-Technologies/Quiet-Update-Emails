@@ -270,4 +270,88 @@ class Test_Update_Log extends QUE_TestCase {
 
 		$this->assertArrayNotHasKey( Update_Log::OPTION, wp_load_alloptions() );
 	}
+
+	public function test_percent_signs_in_error_notes_are_kept() {
+		$this->complete_automatic_run(
+			array(
+				'plugin' => array(
+					$this->item_result( 'plugin', 'alpha/alpha.php', new WP_Error( 'disk_full', 'Disk is 100%FA full at /tmp/a%20b' ) ),
+				),
+			)
+		);
+
+		$this->assertSame( 'Disk is 100%FA full at /tmp/a%20b', Update_Log::get_entries()[0]['note'] );
+	}
+
+	public function test_plugin_replaced_by_an_uploaded_zip_is_logged_by_its_plugin_file() {
+		$folder = 'que-upload-test';
+		$dir    = WP_PLUGIN_DIR . '/' . $folder;
+
+		wp_mkdir_p( $dir );
+		file_put_contents( $dir . '/helper.php', "<?php\n// No plugin header.\n" );
+		file_put_contents( $dir . '/main.php', "<?php\n/*\nPlugin Name: QUE Upload Test\nVersion: 1.0.0\n*/\n" );
+
+		$hook_extra = array(
+			'type'   => 'plugin',
+			'action' => 'install',
+		);
+
+		// The hooks Plugin_Upgrader::install() fires when an uploaded ZIP replaces an installed plugin.
+		apply_filters( 'upgrader_source_selection', '/tmp/upgrade/abc/' . $folder . '/', '/tmp/upgrade/abc', null, $hook_extra );
+		do_action(
+			'upgrader_overwrote_package',
+			'/tmp/upload.zip',
+			array(
+				'Name'    => 'QUE Upload Test',
+				'Version' => '2.0.0',
+			),
+			'plugin'
+		);
+
+		unlink( $dir . '/helper.php' );
+		unlink( $dir . '/main.php' );
+		rmdir( $dir );
+
+		$entries = Update_Log::get_entries();
+		$this->assertCount( 1, $entries );
+		$this->assertSame( $folder . '/main.php', $entries[0]['item'] );
+		$this->assertSame( '1.0.0', $entries[0]['old'] );
+		$this->assertSame( '2.0.0', $entries[0]['new'] );
+		$this->assertSame( 'uploaded', $entries[0]['code'] );
+	}
+
+	public function test_update_after_a_background_run_that_updated_nothing_is_logged_as_manual() {
+		// Keep WordPress's own background update run, and its calls to WordPress.org, out of the test.
+		remove_action( 'wp_maybe_auto_update', 'wp_maybe_auto_update' );
+		remove_action( 'upgrader_process_complete', array( 'Language_Pack_Upgrader', 'async_upgrade' ), 20 );
+		remove_action( 'upgrader_process_complete', 'wp_version_check', 10 );
+		remove_action( 'upgrader_process_complete', 'wp_update_plugins', 10 );
+		remove_action( 'upgrader_process_complete', 'wp_update_themes', 10 );
+
+		/*
+		 * A background run that tried a core update and skipped it (locked or
+		 * already current): WordPress fires pre_auto_update, but not
+		 * automatic_updates_complete, because nothing was updated.
+		 */
+		do_action( 'pre_auto_update', 'core', $this->core_offer(), ABSPATH );
+		do_action( 'wp_maybe_auto_update' );
+
+		$this->assertSame( array(), Update_Log::get_entries() );
+
+		// A manual plugin update later in the same request.
+		$extra = array(
+			'plugin' => 'hello.php',
+			'type'   => 'plugin',
+			'action' => 'update',
+		);
+		apply_filters( 'upgrader_package_options', array( 'hook_extra' => $extra ) );
+		apply_filters( 'upgrader_pre_download', false, 'https://example.org/hello.zip', null, $extra );
+		apply_filters( 'upgrader_install_package_result', array( 'destination_name' => 'hello' ), $extra );
+		do_action( 'upgrader_process_complete', null, $extra );
+
+		$entries = Update_Log::get_entries();
+		$this->assertCount( 1, $entries );
+		$this->assertSame( 'hello.php', $entries[0]['item'] );
+		$this->assertSame( 'manual', $entries[0]['mode'] );
+	}
 }

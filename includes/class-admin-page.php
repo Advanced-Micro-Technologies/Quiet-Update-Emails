@@ -236,7 +236,9 @@ class Admin_Page {
 
 		$value = array();
 		if ( isset( $_POST[ Settings::OPTION ] ) && is_array( $_POST[ Settings::OPTION ] ) ) {
-			$value = map_deep( wp_unslash( $_POST[ Settings::OPTION ] ), 'sanitize_text_field' );
+			// Settings::sanitize_text() rather than sanitize_text_field(), which would delete "%FA" from "[100%FA]".
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by Settings::sanitize_text(), then validated key by key by Settings::sanitize().
+			$value = map_deep( wp_unslash( $_POST[ Settings::OPTION ] ), array( Settings::class, 'sanitize_text' ) );
 		}
 
 		// Validated by Settings::sanitize() through the registered sanitize callback.
