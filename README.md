@@ -251,7 +251,7 @@ The log records what WordPress tells plugins. Where WordPress does not say, the 
 
 While the old plugin is still loaded it keeps suppressing the "available" and debug emails regardless of your settings here, because it turns them off unconditionally. Quiet Update Emails shows a reminder on the Plugins screen and on its own settings screen (to users who can manage plugins) until the old plugin is gone. It never deactivates or changes the old plugin itself.
 
-The one behaviour change to be aware of: the old plugin suppressed the "a new version of WordPress is available" email; this plugin sends it by default. To keep the old behaviour, untick **New version available, not installed automatically** under WordPress core, or set `'core_available' => false` in the constant.
+The one behaviour change to be aware of: the old plugin suppressed the "a new version of WordPress is available" email; this plugin sends it by default. To keep the old behaviour, switch off **New version available, not installed automatically** under WordPress core, or set `'core_available' => false` in the constant.
 
 ---
 
