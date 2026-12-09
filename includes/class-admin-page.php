@@ -83,7 +83,7 @@ class Admin_Page {
 		$hook_suffix = add_submenu_page(
 			Settings::is_network() ? 'settings.php' : 'options-general.php',
 			__( 'Quiet Update Emails', 'quiet-update-emails' ),
-			__( 'Update Emails', 'quiet-update-emails' ),
+			__( 'Quiet Emails', 'quiet-update-emails' ),
 			Settings::capability(),
 			self::SLUG,
 			array( $this, 'render_page' )

@@ -61,7 +61,7 @@ Source code, issues and full documentation: [github.com/Advanced-Micro-Technolog
 
 1. In WordPress, go to Plugins > Add New, search for "Quiet Update Emails", then install and activate it. On multisite, network-activate it.
 2. That is all. The defaults listed in the description apply immediately.
-3. To change anything, go to Settings > Update Emails (on multisite: Network Admin > Settings > Update Emails).
+3. To change anything, go to Settings > Quiet Emails (on multisite: Network Admin > Settings > Quiet Emails).
 
 **Configuring many sites without the settings screen**
 
@@ -134,7 +134,7 @@ Its options (settings, log and the last seen core version) and the daily clean-u
 
 = 3.1.0 =
 * New: core updates made by your host (WP Engine, for example) are logged with the trigger "External".
-* New: redesigned settings screen and update log, with sent/silenced switches, marked failures and a phone layout.
+* New: redesigned settings screen and update log. The menu entry is now Settings > Quiet Emails.
 * Tested with WordPress 7.2.
 
 = 3.0.2 =
