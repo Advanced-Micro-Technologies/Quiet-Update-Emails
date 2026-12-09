@@ -83,7 +83,7 @@ class Admin_Page {
 		$hook_suffix = add_submenu_page(
 			Settings::is_network() ? 'settings.php' : 'options-general.php',
 			__( 'Quiet Update Emails', 'quiet-update-emails' ),
-			__( 'Update Emails', 'quiet-update-emails' ),
+			__( 'Quiet Emails', 'quiet-update-emails' ),
 			Settings::capability(),
 			self::SLUG,
 			array( $this, 'render_page' )
@@ -367,7 +367,7 @@ class Admin_Page {
 				'checkbox_label' => __( 'Record every core, plugin and theme update', 'quiet-update-emails' ),
 				'description'    => sprintf(
 					/* translators: %d: number of days. */
-					__( 'Entries older than %d days are deleted automatically.', 'quiet-update-emails' ),
+					__( 'Includes WordPress updates made by your host. Entries older than %d days are deleted automatically.', 'quiet-update-emails' ),
 					Update_Log::RETENTION_DAYS
 				),
 			)
@@ -387,7 +387,7 @@ class Admin_Page {
 			echo '<fieldset><legend class="screen-reader-text"><span>' . esc_html( $args['legend'] ) . '</span></legend>';
 			foreach ( $args['items'] as $item_key => $item ) {
 				echo '<div class="proadvanced-update-emails-option">';
-				$this->render_checkbox( $item_key, $item['label'] );
+				$this->render_checkbox( $item_key, $item['label'], true );
 				$this->render_description( isset( $item['description'] ) ? $item['description'] : '' );
 				$this->render_notes( $item_key );
 				echo '</div>';
@@ -445,6 +445,11 @@ class Admin_Page {
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'settings';
 		$tab = 'log' === $tab ? 'log' : 'settings';
 
+		// Keeps the retention promise even when WP-Cron is unreliable, and makes the count below right.
+		Update_Log::prune();
+
+		$log_count = count( Update_Log::get_entries() );
+
 		$tabs = array(
 			'settings' => __( 'Settings', 'quiet-update-emails' ),
 			'log'      => __( 'Update log', 'quiet-update-emails' ),
@@ -452,26 +457,40 @@ class Admin_Page {
 
 		?>
 		<div class="wrap proadvanced-update-emails">
-			<h1><?php esc_html_e( 'Quiet Update Emails', 'quiet-update-emails' ); ?></h1>
+			<header class="proadvanced-update-emails-masthead">
+				<div class="proadvanced-update-emails-brand">
+					<span class="proadvanced-update-emails-mark" aria-hidden="true"></span>
+					<div>
+						<h1><?php esc_html_e( 'Quiet Update Emails', 'quiet-update-emails' ); ?></h1>
+						<p class="proadvanced-update-emails-summary"><?php echo esc_html( $this->summary( $log_count ) ); ?></p>
+					</div>
+				</div>
+
+				<nav class="proadvanced-update-emails-tabs" aria-label="<?php esc_attr_e( 'Quiet Update Emails screens', 'quiet-update-emails' ); ?>">
+					<?php foreach ( $tabs as $tab_key => $tab_label ) : ?>
+						<a
+							href="<?php echo esc_url( self::url( 'settings' === $tab_key ? array() : array( 'tab' => $tab_key ) ) ); ?>"
+							class="proadvanced-update-emails-tab<?php echo $tab === $tab_key ? ' is-active' : ''; ?>"
+							<?php echo $tab === $tab_key ? 'aria-current="page"' : ''; ?>
+						>
+							<?php echo esc_html( $tab_label ); ?>
+							<?php if ( 'log' === $tab_key ) : ?>
+								<span class="proadvanced-update-emails-tab-count"><?php echo esc_html( number_format_i18n( $log_count ) ); ?></span>
+							<?php endif; ?>
+						</a>
+					<?php endforeach; ?>
+				</nav>
+			</header>
+
+			<?php // WordPress moves admin notices to just after this line. ?>
+			<hr class="wp-header-end" />
 
 			<?php
 			// Settings pages on a single site print these through options-head.php.
 			if ( Settings::is_network() ) {
 				settings_errors();
 			}
-			?>
 
-			<nav class="nav-tab-wrapper">
-				<?php foreach ( $tabs as $tab_key => $tab_label ) : ?>
-					<a
-						href="<?php echo esc_url( self::url( 'settings' === $tab_key ? array() : array( 'tab' => $tab_key ) ) ); ?>"
-						class="nav-tab <?php echo esc_attr( $tab === $tab_key ? 'nav-tab-active' : '' ); ?>"
-						<?php echo $tab === $tab_key ? 'aria-current="page"' : ''; ?>
-					><?php echo esc_html( $tab_label ); ?></a>
-				<?php endforeach; ?>
-			</nav>
-
-			<?php
 			if ( 'log' === $tab ) {
 				$this->render_log_tab();
 			} else {
@@ -480,6 +499,43 @@ class Admin_Page {
 			?>
 		</div>
 		<?php
+	}
+
+	/**
+	 * One line about the current state, shown under the screen title.
+	 *
+	 * @param int $log_count Number of entries in the update log.
+	 * @return string
+	 */
+	private function summary( $log_count ) {
+		$settings = Settings::get_all();
+		$keys     = array( 'core_success', 'core_fail', 'core_critical', 'core_available', 'plugin_success', 'plugin_fail', 'theme_success', 'theme_fail' );
+		$silenced = 0;
+
+		foreach ( $keys as $key ) {
+			if ( empty( $settings[ $key ] ) ) {
+				++$silenced;
+			}
+		}
+
+		$emails = sprintf(
+			/* translators: 1: number of silenced emails, 2: number of emails that can be switched off. */
+			_n( '%1$s of %2$s update emails is silenced.', '%1$s of %2$s update emails are silenced.', $silenced, 'quiet-update-emails' ),
+			number_format_i18n( $silenced ),
+			number_format_i18n( count( $keys ) )
+		);
+
+		if ( ! $settings['log_enabled'] ) {
+			$log = __( 'The update log is off.', 'quiet-update-emails' );
+		} else {
+			$log = sprintf(
+				/* translators: %s: number of log entries. */
+				_n( 'The update log holds %s entry.', 'The update log holds %s entries.', $log_count, 'quiet-update-emails' ),
+				number_format_i18n( $log_count )
+			);
+		}
+
+		return $emails . ' ' . $log;
 	}
 
 	/**
@@ -558,13 +614,15 @@ class Admin_Page {
 	}
 
 	/**
-	 * Prints a checkbox with its label.
+	 * Prints a checkbox, drawn as a switch, with its label.
 	 *
-	 * @param string $key   Setting key.
-	 * @param string $label Label text.
+	 * @param string $key        Setting key.
+	 * @param string $label      Label text.
+	 * @param bool   $show_state Optional. Whether to show "Sent" or "Silenced"
+	 *                           beside the switch. Used for the email switches.
 	 * @return void
 	 */
-	private function render_checkbox( $key, $label ) {
+	private function render_checkbox( $key, $label, $show_state = false ) {
 		$locked = Settings::is_locked( $key );
 
 		// The hidden field makes an unticked box arrive as "0" rather than not at all.
@@ -572,13 +630,24 @@ class Admin_Page {
 			printf( '<input type="hidden" name="%s" value="0" />', esc_attr( $this->field_name( $key ) ) );
 		}
 
+		$state = '';
+		if ( $show_state ) {
+			// Hidden from screen readers, which announce the switch's own on/off state.
+			$state = sprintf(
+				'<span class="proadvanced-update-emails-state" aria-hidden="true"><span class="proadvanced-update-emails-state-on">%1$s</span><span class="proadvanced-update-emails-state-off">%2$s</span></span>',
+				esc_html__( 'Sent', 'quiet-update-emails' ),
+				esc_html__( 'Silenced', 'quiet-update-emails' )
+			);
+		}
+
 		printf(
-			'<label for="%1$s"><input type="checkbox" id="%1$s" name="%2$s" value="1" %3$s %4$s /> %5$s</label>',
+			'<label for="%1$s" class="proadvanced-update-emails-switch"><input type="checkbox" role="switch" class="proadvanced-update-emails-toggle" id="%1$s" name="%2$s" value="1" %3$s %4$s /><span class="proadvanced-update-emails-switch-label">%5$s</span>%6$s</label>',
 			esc_attr( $this->field_id( $key ) ),
 			esc_attr( $this->field_name( $key ) ),
 			checked( (bool) $this->field_value( $key ), true, false ),
 			disabled( $locked, true, false ),
-			esc_html( $label )
+			esc_html( $label ),
+			$state // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built above from escaped parts.
 		);
 	}
 
@@ -682,17 +751,20 @@ class Admin_Page {
 	 */
 	private function render_card( $section_id, $intro = '' ) {
 		$sections = $this->sections();
+		$class    = 'proadvanced-update-emails-card proadvanced-update-emails-card-' . str_replace( 'proadvanced_update_emails_', '', $section_id );
 
-		echo '<div class="proadvanced-update-emails-card">';
+		echo '<section class="' . esc_attr( $class ) . '">';
+		echo '<div class="proadvanced-update-emails-card-head">';
 		echo '<h2>' . esc_html( $sections[ $section_id ] ) . '</h2>';
 
 		if ( '' !== $intro ) {
 			echo '<p>' . esc_html( $intro ) . '</p>';
 		}
 
+		echo '</div>';
 		echo '<table class="form-table" role="presentation">';
 		do_settings_fields( self::SLUG, $section_id );
-		echo '</table></div>';
+		echo '</table></section>';
 	}
 
 	/**
@@ -735,7 +807,7 @@ class Admin_Page {
 					<?php
 					$this->render_card(
 						'proadvanced_update_emails_emails',
-						__( 'Ticked emails are left to WordPress, which sends them as it normally would. Unticked emails are suppressed. The plugin never forces an email on, so one that WordPress or another plugin has already turned off stays off.', 'quiet-update-emails' )
+						__( 'Emails switched on are left to WordPress, which sends them as it normally would. Emails switched off are silenced. The plugin never forces an email on, so one that WordPress or another plugin has already turned off stays off.', 'quiet-update-emails' )
 					);
 					?>
 				</div>
@@ -746,7 +818,7 @@ class Admin_Page {
 					$this->render_card( 'proadvanced_update_emails_log' );
 					?>
 
-					<div class="proadvanced-update-emails-card">
+					<section class="proadvanced-update-emails-card proadvanced-update-emails-card-test">
 						<h2><?php esc_html_e( 'Test email', 'quiet-update-emails' ); ?></h2>
 						<p>
 							<?php
@@ -770,11 +842,13 @@ class Admin_Page {
 							);
 							?>
 						</p>
-					</div>
+					</section>
 				</div>
 			</div>
 
-			<?php submit_button(); ?>
+			<div class="proadvanced-update-emails-savebar">
+				<?php submit_button( __( 'Save changes', 'quiet-update-emails' ), 'primary', 'submit', false ); ?>
+			</div>
 		</form>
 
 		<form method="post" action="<?php echo esc_url( self::url() ); ?>" id="proadvanced-update-emails-test-form">
@@ -892,9 +966,6 @@ class Admin_Page {
 	 * @return void
 	 */
 	private function render_log_tab() {
-		// Keeps the retention promise even when WP-Cron is unreliable.
-		Update_Log::prune();
-
 		$entries = array_reverse( Update_Log::get_entries() );
 		$total   = count( $entries );
 		$pages   = max( 1, (int) ceil( $total / self::PER_PAGE ) );
@@ -910,14 +981,6 @@ class Admin_Page {
 		if ( isset( $_GET['log-cleared'] ) ) {
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'The update log was cleared.', 'quiet-update-emails' ) . '</p></div>';
 		}
-
-		echo '<p>';
-		printf(
-			/* translators: %d: number of days. */
-			esc_html__( 'Every core, plugin and theme update is recorded here, automatic or manual. Entries older than %d days are deleted automatically.', 'quiet-update-emails' ),
-			(int) Update_Log::RETENTION_DAYS
-		);
-		echo '</p>';
 
 		if ( ! $settings['log_enabled'] ) {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'The update log is switched off, so new updates are not being recorded.', 'quiet-update-emails' ) . '</p></div>';
@@ -943,8 +1006,22 @@ class Admin_Page {
 		}
 
 		?>
-		<div class="tablenav top">
-			<div class="alignleft actions">
+		<div class="proadvanced-update-emails-logbar">
+			<p class="proadvanced-update-emails-logbar-text">
+				<?php
+				printf(
+					/* translators: %d: number of days. */
+					esc_html__( 'Every core, plugin and theme update, whether automatic, manual or made by your host. Entries older than %d days are deleted automatically.', 'quiet-update-emails' ),
+					(int) Update_Log::RETENTION_DAYS
+				);
+				?>
+			</p>
+			<div class="proadvanced-update-emails-logbar-actions">
+				<?php if ( '' !== $pagination ) : ?>
+					<nav class="proadvanced-update-emails-pages" aria-label="<?php esc_attr_e( 'Update log pages', 'quiet-update-emails' ); ?>">
+						<?php echo wp_kses_post( (string) $pagination ); ?>
+					</nav>
+				<?php endif; ?>
 				<?php if ( $total > 0 ) : ?>
 					<form
 						method="post"
@@ -958,45 +1035,36 @@ class Admin_Page {
 					</form>
 				<?php endif; ?>
 			</div>
-			<div class="tablenav-pages">
-				<span class="displaying-num">
-					<?php
-					printf(
-						/* translators: %s: number of log entries. */
-						esc_html( _n( '%s entry', '%s entries', $total, 'quiet-update-emails' ) ),
-						esc_html( number_format_i18n( $total ) )
-					);
-					?>
-				</span>
-				<?php echo wp_kses_post( (string) $pagination ); ?>
-			</div>
-			<br class="clear" />
 		</div>
 
-		<table class="widefat striped proadvanced-update-emails-log">
-			<thead>
-				<tr>
-					<th scope="col"><?php esc_html_e( 'Date', 'quiet-update-emails' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Type', 'quiet-update-emails' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Item', 'quiet-update-emails' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Old version', 'quiet-update-emails' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'New version', 'quiet-update-emails' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Result', 'quiet-update-emails' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Trigger', 'quiet-update-emails' ); ?></th>
-					<th scope="col"><?php esc_html_e( 'Details', 'quiet-update-emails' ); ?></th>
-				</tr>
-			</thead>
-			<tbody>
-				<?php if ( ! $entries ) : ?>
+		<div class="proadvanced-update-emails-logwrap">
+			<table class="proadvanced-update-emails-log">
+				<thead>
 					<tr>
-						<td colspan="8"><?php esc_html_e( 'No updates have been recorded yet.', 'quiet-update-emails' ); ?></td>
+						<th scope="col"><?php esc_html_e( 'When', 'quiet-update-emails' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Update', 'quiet-update-emails' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Version', 'quiet-update-emails' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Result', 'quiet-update-emails' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Trigger', 'quiet-update-emails' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Details', 'quiet-update-emails' ); ?></th>
 					</tr>
-				<?php endif; ?>
-				<?php foreach ( $entries as $entry ) : ?>
-					<?php $this->render_log_row( $entry ); ?>
-				<?php endforeach; ?>
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					<?php if ( ! $entries ) : ?>
+						<tr class="proadvanced-update-emails-empty">
+							<td colspan="6">
+								<strong><?php esc_html_e( 'No updates recorded yet.', 'quiet-update-emails' ); ?></strong>
+								<?php esc_html_e( 'Updates appear here as soon as WordPress, or your host, installs them.', 'quiet-update-emails' ); ?>
+							</td>
+						</tr>
+					<?php endif; ?>
+					<?php foreach ( $entries as $entry ) : ?>
+						<?php $this->render_log_row( $entry ); ?>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
+
 		<?php
 	}
 
@@ -1035,29 +1103,51 @@ class Admin_Page {
 			'rolled_back' => __( 'Failed, rolled back', 'quiet-update-emails' ),
 		);
 
-		$result = isset( $results[ $entry['result'] ] ) ? $entry['result'] : 'failed';
-		$date   = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $entry['t'] );
-		$name   = '' !== (string) $entry['name'] ? (string) $entry['name'] : (string) $entry['item'];
+		$modes = array(
+			'auto'     => __( 'Automatic', 'quiet-update-emails' ),
+			'manual'   => __( 'Manual', 'quiet-update-emails' ),
+			'external' => __( 'External', 'quiet-update-emails' ),
+		);
+
+		$result  = isset( $results[ $entry['result'] ] ) ? $entry['result'] : 'failed';
+		$mode    = isset( $modes[ $entry['mode'] ] ) ? $entry['mode'] : 'manual';
+		$name    = '' !== (string) $entry['name'] ? (string) $entry['name'] : (string) $entry['item'];
+		$unknown = __( 'Unknown', 'quiet-update-emails' );
+		$old     = '' !== (string) $entry['old'] ? (string) $entry['old'] : $unknown;
+		$new     = '' !== (string) $entry['new'] ? (string) $entry['new'] : $unknown;
+		$type    = isset( $types[ $entry['type'] ] ) ? $types[ $entry['type'] ] : (string) $entry['type'];
 
 		?>
-		<tr>
-			<td><?php echo esc_html( (string) $date ); ?></td>
-			<td><?php echo esc_html( isset( $types[ $entry['type'] ] ) ? $types[ $entry['type'] ] : (string) $entry['type'] ); ?></td>
-			<td>
-				<strong><?php echo esc_html( $name ); ?></strong>
-				<?php if ( '' !== (string) $entry['item'] && $entry['item'] !== $name ) : ?>
-					<br /><span class="description"><?php echo esc_html( (string) $entry['item'] ); ?></span>
-				<?php endif; ?>
+		<tr class="proadvanced-update-emails-row-<?php echo esc_attr( str_replace( '_', '-', $result ) ); ?>">
+			<td class="proadvanced-update-emails-col-when" data-label="<?php esc_attr_e( 'When', 'quiet-update-emails' ); ?>">
+				<span class="proadvanced-update-emails-date"><?php echo esc_html( (string) wp_date( get_option( 'date_format' ), (int) $entry['t'] ) ); ?></span>
+				<span class="proadvanced-update-emails-time"><?php echo esc_html( (string) wp_date( get_option( 'time_format' ), (int) $entry['t'] ) ); ?></span>
 			</td>
-			<td><?php echo esc_html( '' !== (string) $entry['old'] ? (string) $entry['old'] : __( 'Unknown', 'quiet-update-emails' ) ); ?></td>
-			<td><?php echo esc_html( '' !== (string) $entry['new'] ? (string) $entry['new'] : __( 'Unknown', 'quiet-update-emails' ) ); ?></td>
-			<td>
+			<td class="proadvanced-update-emails-col-item" data-label="<?php esc_attr_e( 'Update', 'quiet-update-emails' ); ?>">
+				<strong><?php echo esc_html( $name ); ?></strong>
+				<span class="proadvanced-update-emails-item-meta">
+					<span class="proadvanced-update-emails-type proadvanced-update-emails-type-<?php echo esc_attr( (string) $entry['type'] ); ?>"><?php echo esc_html( $type ); ?></span>
+					<?php if ( '' !== (string) $entry['item'] && $entry['item'] !== $name ) : ?>
+						<span class="proadvanced-update-emails-file"><?php echo esc_html( (string) $entry['item'] ); ?></span>
+					<?php endif; ?>
+				</span>
+			</td>
+			<td class="proadvanced-update-emails-col-version" data-label="<?php esc_attr_e( 'Version', 'quiet-update-emails' ); ?>">
+				<span class="proadvanced-update-emails-version">
+					<span class="proadvanced-update-emails-version-old"><?php echo esc_html( $old ); ?></span>
+					<span class="proadvanced-update-emails-version-to"><span class="screen-reader-text"><?php esc_html_e( 'to', 'quiet-update-emails' ); ?></span></span>
+					<span class="proadvanced-update-emails-version-new"><?php echo esc_html( $new ); ?></span>
+				</span>
+			</td>
+			<td class="proadvanced-update-emails-col-result" data-label="<?php esc_attr_e( 'Result', 'quiet-update-emails' ); ?>">
 				<span class="proadvanced-update-emails-result proadvanced-update-emails-result-<?php echo esc_attr( str_replace( '_', '-', $result ) ); ?>">
 					<?php echo esc_html( $results[ $result ] ); ?>
 				</span>
 			</td>
-			<td><?php echo esc_html( 'auto' === $entry['mode'] ? __( 'Automatic', 'quiet-update-emails' ) : __( 'Manual', 'quiet-update-emails' ) ); ?></td>
-			<td><?php echo esc_html( $this->describe_details( $entry ) ); ?></td>
+			<td class="proadvanced-update-emails-col-trigger" data-label="<?php esc_attr_e( 'Trigger', 'quiet-update-emails' ); ?>">
+				<span class="proadvanced-update-emails-trigger proadvanced-update-emails-trigger-<?php echo esc_attr( $mode ); ?>"><?php echo esc_html( $modes[ $mode ] ); ?></span>
+			</td>
+			<td class="proadvanced-update-emails-col-details" data-label="<?php esc_attr_e( 'Details', 'quiet-update-emails' ); ?>"><?php echo esc_html( $this->describe_details( $entry ) ); ?></td>
 		</tr>
 		<?php
 	}
@@ -1074,6 +1164,7 @@ class Admin_Page {
 			'core_no_reason' => __( 'WordPress reported an error but does not pass the reason to plugins. The message was shown on the update screen.', 'quiet-update-emails' ),
 			'no_reason'      => __( 'WordPress reported this update as failed without passing a reason to plugins.', 'quiet-update-emails' ),
 			'uploaded'       => __( 'Replaced with an uploaded ZIP file.', 'quiet-update-emails' ),
+			'external'       => __( 'Updated outside WordPress, for example by your host. Recorded when the site next loaded, so the time is when the change was noticed.', 'quiet-update-emails' ),
 		);
 
 		$code = (string) $entry['code'];

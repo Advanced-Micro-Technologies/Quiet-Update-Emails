@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *   old    string Version before the update, '' when unknown.
  *   new    string Version after the update (or the version attempted), '' when unknown.
  *   result string 'success', 'failed' or 'rolled_back'.
- *   mode   string 'auto' or 'manual'.
+ *   mode   string 'auto', 'manual' or 'external' (core changed outside WordPress's updater).
  *   code   string Error code or one of this plugin's own detail codes, may be ''.
  *   note   string Error message reported by WordPress, may be ''.
  */
@@ -38,6 +38,11 @@ class Update_Log {
 	 * Option name (a site option on multisite).
 	 */
 	const OPTION = 'proadvanced_update_emails_log';
+
+	/**
+	 * Option holding the core version seen last (a site option on multisite).
+	 */
+	const CORE_VERSION_OPTION = 'proadvanced_update_emails_core_version';
 
 	/**
 	 * Name of the daily pruning event.
@@ -170,6 +175,99 @@ class Update_Log {
 		} finally {
 			self::unlock( $locked );
 		}
+	}
+
+	/**
+	 * Returns the core version seen last, or '' if none was recorded yet.
+	 *
+	 * The option is small and autoloaded on a single site, so this costs no
+	 * database query on a normal page load.
+	 *
+	 * @return string
+	 */
+	public static function get_known_core_version() {
+		$version = Settings::is_network() ? get_site_option( self::CORE_VERSION_OPTION, '' ) : get_option( self::CORE_VERSION_OPTION, '' );
+
+		return is_scalar( $version ) ? (string) $version : '';
+	}
+
+	/**
+	 * Records the core version now installed. Used after WordPress's own updater changed it.
+	 *
+	 * @param string $version Core version.
+	 * @return void
+	 */
+	public static function set_known_core_version( $version ) {
+		$version = self::clean( $version, 40 );
+
+		if ( '' === $version ) {
+			return;
+		}
+
+		if ( Settings::is_network() ) {
+			update_site_option( self::CORE_VERSION_OPTION, $version );
+		} else {
+			update_option( self::CORE_VERSION_OPTION, $version, true );
+		}
+	}
+
+	/**
+	 * Records the core version now installed and returns the one recorded before.
+	 *
+	 * Runs under the log's lock and reads the stored value straight from the
+	 * database, so when several requests notice the same change at once, only
+	 * one of them gets the previous version back and logs it.
+	 *
+	 * @param string $version Core version now installed.
+	 * @return string The version recorded before, or '' if it was the same or
+	 *                none was recorded yet.
+	 */
+	public static function swap_known_core_version( $version ) {
+		$version = self::clean( $version, 40 );
+
+		if ( '' === $version ) {
+			return '';
+		}
+
+		$locked = self::lock();
+
+		try {
+			$known = self::read_core_version_from_database();
+
+			if ( $known === $version ) {
+				return '';
+			}
+
+			self::set_known_core_version( $version );
+
+			return $known;
+		} finally {
+			self::unlock( $locked );
+		}
+	}
+
+	/**
+	 * Whether WordPress's own core updater is running, on this or another request.
+	 *
+	 * While it runs, the new files are already in place before WordPress
+	 * announces the update, so a request in between would see a new version
+	 * that WordPress has not recorded yet. Core_Upgrader holds the lock
+	 * "core_updater" for the whole update. It is read straight from the
+	 * database because WordPress writes it without updating the option cache.
+	 *
+	 * @return bool
+	 */
+	public static function is_core_update_running() {
+		global $wpdb;
+
+		// On multisite, core is updated from the network admin, which runs as the main site.
+		$table = is_multisite() ? $wpdb->get_blog_prefix( get_main_site_id() ) . 'options' : $wpdb->options;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Must bypass the cache; the table name comes from $wpdb.
+		$locked_at = (int) $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$table} WHERE option_name = %s LIMIT 1", 'core_updater.lock' ) );
+
+		// Core_Upgrader treats its lock as abandoned after 15 minutes.
+		return $locked_at > time() - 15 * MINUTE_IN_SECONDS;
 	}
 
 	/**
@@ -319,6 +417,32 @@ class Update_Log {
 	}
 
 	/**
+	 * Reads the recorded core version from the database, bypassing every cache.
+	 *
+	 * The option is autoloaded, so on a single site WordPress serves it from the
+	 * cached list of all autoloaded options, which another request may have
+	 * changed since. Dropping just this option from that list is not possible
+	 * without rewriting the whole list, so the row is read directly.
+	 *
+	 * @return string
+	 */
+	private static function read_core_version_from_database() {
+		global $wpdb;
+
+		if ( Settings::is_network() ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Must bypass the cache; see above.
+			$value = $wpdb->get_var( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->sitemeta} WHERE meta_key = %s AND site_id = %d LIMIT 1", self::CORE_VERSION_OPTION, get_current_network_id() ) );
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Must bypass the cache; see above.
+			$value = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", self::CORE_VERSION_OPTION ) );
+		}
+
+		$value = maybe_unserialize( $value );
+
+		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
 	 * Drops expired entries and enforces the entry cap.
 	 *
 	 * @param array[] $entries Entries, oldest first.
@@ -375,7 +499,7 @@ class Update_Log {
 			'old'    => self::clean( isset( $entry['old'] ) ? $entry['old'] : '', 40 ),
 			'new'    => self::clean( isset( $entry['new'] ) ? $entry['new'] : '', 40 ),
 			'result' => in_array( $result, array( 'success', 'failed', 'rolled_back' ), true ) ? $result : 'failed',
-			'mode'   => 'auto' === $mode ? 'auto' : 'manual',
+			'mode'   => in_array( $mode, array( 'auto', 'external' ), true ) ? $mode : 'manual',
 			'code'   => self::clean( isset( $entry['code'] ) ? $entry['code'] : '', 80 ),
 			'note'   => self::clean( isset( $entry['note'] ) ? $entry['note'] : '', self::NOTE_MAX_LENGTH ),
 		);
