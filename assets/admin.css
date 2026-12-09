@@ -1,73 +1,732 @@
-/* Quiet Update Emails: settings and update log screen. */
+/*
+ * Quiet Update Emails: settings and update log screen.
+ *
+ * Brand colours come from the plugin icon: navy #1d2939 and teal #2bb3a3.
+ * The bright teal is only used on navy, or as a fill behind navy text, because
+ * on white it is too light to read. On white the deeper teals take its place.
+ */
 
-.proadvanced-update-emails .nav-tab-wrapper {
-	margin-bottom: 16px;
+.proadvanced-update-emails {
+	--que-ink: #1d2939;
+	--que-ink-soft: #344054;
+	--que-muted: #5d6b7e;
+	--que-line: #dfe4ea;
+	--que-line-soft: #edf0f3;
+	--que-teal: #2bb3a3;
+	--que-teal-hover: #3cc4b3;
+	--que-teal-track: #1a9384;
+	--que-teal-text: #11786c;
+	--que-teal-wash: #e6f6f3;
+	--que-off-track: #8b96a5;
+	--que-red: #a32b2b;
+	--que-red-wash: #fdecec;
+	--que-red-line: #d63638;
+	--que-amber: #7a5100;
+	--que-amber-wash: #fdf3df;
+	--que-amber-line: #dba617;
+	--que-canvas: #f0f0f1;
+	--que-radius: 12px;
+	--que-focus: 0 0 0 2px #fff, 0 0 0 4px var(--que-teal-track);
+
+	max-width: 1280px;
+	color: var(--que-ink-soft);
 }
 
-/* Settings tab: two columns of cards, one column on narrow screens. */
+/* ---------- Masthead ---------- */
+
+.proadvanced-update-emails-masthead {
+	position: relative;
+	margin: 12px 0 24px;
+	padding: 26px 28px 0;
+	overflow: hidden;
+	border-radius: 16px;
+	background:
+		radial-gradient(ellipse 60% 120% at 100% 0%, rgba(43, 179, 163, 0.26), rgba(43, 179, 163, 0) 70%),
+		radial-gradient(ellipse 40% 80% at 0% 100%, rgba(43, 179, 163, 0.1), rgba(43, 179, 163, 0) 70%),
+		var(--que-ink);
+	color: #fff;
+}
+
+.proadvanced-update-emails-brand {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+}
+
+/* The crescent from the icon, drawn with a shadow: the circle itself is transparent. */
+.proadvanced-update-emails-mark {
+	position: relative;
+	flex: none;
+	width: 48px;
+	height: 48px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 12px;
+	background: #26354a;
+}
+
+.proadvanced-update-emails-mark::before {
+	content: "";
+	position: absolute;
+	top: 9px;
+	left: 8px;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	box-shadow: 7px 5px 0 0 var(--que-teal);
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-masthead h1 {
+	margin: 0;
+	padding: 0;
+	color: #fff;
+	font-size: 23px;
+	font-weight: 600;
+	line-height: 1.25;
+	letter-spacing: -0.01em;
+}
+
+.proadvanced-update-emails-summary {
+	margin: 4px 0 0;
+	color: #c9d3de;
+	font-size: 14px;
+}
+
+.proadvanced-update-emails-tabs {
+	display: flex;
+	gap: 4px;
+	margin: 22px 0 0 -4px;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-tab {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	padding: 10px 18px 12px;
+	border-radius: 10px 10px 0 0;
+	color: #c9d3de;
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+	transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-tab:hover {
+	background: rgba(255, 255, 255, 0.06);
+	color: #fff;
+}
+
+/* The active tab takes the page colour, so it reads as joined to the content below. */
+.proadvanced-update-emails .proadvanced-update-emails-tab.is-active {
+	background: var(--que-canvas);
+	color: var(--que-ink);
+	font-weight: 600;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-tab:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-tab:focus-visible {
+	box-shadow: inset 0 0 0 2px var(--que-teal);
+}
+
+.proadvanced-update-emails-tab-count {
+	min-width: 20px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.12);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 18px;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.proadvanced-update-emails-tab.is-active .proadvanced-update-emails-tab-count {
+	background: var(--que-ink);
+	color: #fff;
+}
+
+/* ---------- Settings: cards ---------- */
 
 .proadvanced-update-emails-columns {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 20px;
+	grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+	gap: 24px;
 	align-items: start;
-	max-width: 1400px;
 }
 
 .proadvanced-update-emails-column {
 	display: grid;
-	gap: 20px;
+	gap: 24px;
 	min-width: 0;
 }
 
 .proadvanced-update-emails-card {
-	padding: 4px 20px 12px;
-	border: 1px solid #c3c4c7;
+	border: 1px solid var(--que-line);
+	border-radius: var(--que-radius);
 	background: #fff;
-	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+	box-shadow: 0 1px 2px rgba(29, 41, 57, 0.04);
 }
 
-.proadvanced-update-emails-card h2 {
-	margin: 16px 0 8px;
+.proadvanced-update-emails-card-head {
+	padding: 20px 24px 4px;
 }
 
-.proadvanced-update-emails-card .form-table {
-	margin-top: 4px;
+.proadvanced-update-emails .proadvanced-update-emails-card h2 {
+	margin: 0;
+	color: var(--que-ink);
+	font-size: 16px;
+	font-weight: 600;
 }
 
-.proadvanced-update-emails-card .form-table th {
-	width: 130px;
-	padding: 16px 16px 16px 0;
+.proadvanced-update-emails-card-head p {
+	max-width: 68ch;
+	margin: 6px 0 0;
+	color: var(--que-muted);
 }
 
-.proadvanced-update-emails-card .form-table td {
-	padding: 14px 0;
+/* The emails card is the main one: its intro gets a rule under it and a teal edge. */
+.proadvanced-update-emails-card-emails {
+	border-top: 3px solid var(--que-teal);
 }
 
-.proadvanced-update-emails-card .form-table tr + tr {
-	border-top: 1px solid #f0f0f1;
+.proadvanced-update-emails-card-emails .proadvanced-update-emails-card-head {
+	padding-bottom: 18px;
+	border-bottom: 1px solid var(--que-line);
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-card .form-table {
+	margin: 0;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-card .form-table th {
+	width: 128px;
+	padding: 20px 16px 18px 24px;
+	color: var(--que-ink);
+	font-weight: 600;
+	vertical-align: top;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-card .form-table td {
+	padding: 16px 24px 16px 0;
+	vertical-align: top;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-card .form-table tr + tr {
+	border-top: 1px solid var(--que-line-soft);
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-card .form-table td > p.description:first-child,
+.proadvanced-update-emails .proadvanced-update-emails-card .form-table td > select + p.description,
+.proadvanced-update-emails .proadvanced-update-emails-card .form-table td > input + p.description {
+	margin-top: 8px;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-card .description {
+	color: var(--que-muted);
 }
 
 .proadvanced-update-emails-option + .proadvanced-update-emails-option {
-	margin-top: 10px;
+	margin-top: 4px;
+	padding-top: 4px;
 }
 
-.proadvanced-update-emails-option .description {
-	margin: 2px 0 0 24px;
+/* Descriptions line up with the label text, past the switch. */
+.proadvanced-update-emails .proadvanced-update-emails-option .description {
+	margin: 0 0 6px 48px;
 }
 
+.proadvanced-update-emails .proadvanced-update-emails-card input[type="text"],
+.proadvanced-update-emails .proadvanced-update-emails-card select {
+	min-height: 36px;
+	border-color: #b9c2cd;
+	border-radius: 8px;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-card input[type="text"]:focus,
+.proadvanced-update-emails .proadvanced-update-emails-card select:focus {
+	border-color: var(--que-teal-track);
+	box-shadow: 0 0 0 1px var(--que-teal-track);
+	outline: none;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-card .large-text {
+	width: 100%;
+}
+
+/* ---------- Switches ---------- */
+
+/* WordPress gives labels inside form-table fieldsets display:inline-block and an !important margin. */
+.proadvanced-update-emails .form-table td .proadvanced-update-emails-switch,
+.proadvanced-update-emails .proadvanced-update-emails-switch {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	min-height: 32px;
+	margin: 0 !important;
+	cursor: pointer;
+}
+
+.proadvanced-update-emails-switch-label {
+	flex: 1;
+	color: var(--que-ink-soft);
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-toggle {
+	position: relative;
+	flex: none;
+	width: 36px;
+	height: 20px;
+	min-width: 36px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: var(--que-off-track);
+	box-shadow: none;
+	cursor: pointer;
+	transition: background-color 0.18s ease;
+	appearance: none;
+	-webkit-appearance: none;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-toggle::before,
+.proadvanced-update-emails .proadvanced-update-emails-toggle:checked::before {
+	content: "";
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	float: none;
+	width: 16px;
+	height: 16px;
+	margin: 0;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(29, 41, 57, 0.3);
+	transition: transform 0.18s ease;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-toggle:checked {
+	background: var(--que-teal-track);
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-toggle:checked::before {
+	transform: translateX(16px);
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-toggle:focus {
+	border: 0;
+	outline: none;
+	box-shadow: none;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-toggle:focus-visible {
+	box-shadow: var(--que-focus);
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-toggle:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+.proadvanced-update-emails-state {
+	flex: none;
+	min-width: 64px;
+	font-size: 13px;
+	text-align: right;
+}
+
+.proadvanced-update-emails-state-on {
+	color: var(--que-teal-text);
+	font-weight: 600;
+}
+
+.proadvanced-update-emails-state-off {
+	color: var(--que-muted);
+}
+
+.proadvanced-update-emails-toggle:checked ~ .proadvanced-update-emails-state .proadvanced-update-emails-state-off,
+.proadvanced-update-emails-toggle:not(:checked) ~ .proadvanced-update-emails-state .proadvanced-update-emails-state-on {
+	display: none;
+}
+
+/* A description under a single switch lines up with its label too. */
+.proadvanced-update-emails .form-table td > .proadvanced-update-emails-switch ~ .description {
+	margin: 4px 0 0 48px;
+}
+
+/* ---------- Subject tags ---------- */
+
+/* Label above field: the side column is too narrow for both on one line. */
 .proadvanced-update-emails-tag {
 	display: grid;
-	grid-template-columns: 130px minmax(0, 1fr);
-	gap: 8px;
-	align-items: center;
-	margin-top: 10px;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 4px;
+	margin: 12px 0 0 48px;
 }
 
-.proadvanced-update-emails-tag input[type="text"] {
-	width: 100%;
-	max-width: 260px;
+.proadvanced-update-emails-tag label {
+	color: var(--que-muted);
+	font-size: 13px;
 }
+
+.proadvanced-update-emails .proadvanced-update-emails-tag input[type="text"] {
+	width: 100%;
+	max-width: 280px;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-tag + .description,
+.proadvanced-update-emails fieldset > .description {
+	margin: 10px 0 0 48px;
+}
+
+/* ---------- Test email ---------- */
+
+/* An action rather than a setting, so it sits on the page instead of on a white card. */
+.proadvanced-update-emails .proadvanced-update-emails-card-test {
+	padding: 18px 24px;
+	border: 1px dashed #b9c2cd;
+	background: transparent;
+	box-shadow: none;
+}
+
+.proadvanced-update-emails-card-test p {
+	margin: 8px 0 0;
+}
+
+.proadvanced-update-emails-card-test strong {
+	color: var(--que-ink);
+	word-break: break-word;
+}
+
+/* ---------- Buttons ---------- */
+
+.proadvanced-update-emails .button {
+	min-height: 36px;
+	padding: 0 16px;
+	border-radius: 8px;
+	font-weight: 500;
+	line-height: 34px;
+}
+
+.proadvanced-update-emails .button-primary {
+	border-color: #22a091;
+	background: var(--que-teal);
+	color: var(--que-ink);
+	font-weight: 600;
+}
+
+.proadvanced-update-emails .button-primary:hover,
+.proadvanced-update-emails .button-primary:focus {
+	border-color: #22a091;
+	background: var(--que-teal-hover);
+	color: var(--que-ink);
+}
+
+.proadvanced-update-emails .button-secondary,
+.proadvanced-update-emails .button:not(.button-primary):not(.delete) {
+	border-color: var(--que-ink);
+	background: #fff;
+	color: var(--que-ink);
+}
+
+.proadvanced-update-emails .button-secondary:hover,
+.proadvanced-update-emails .button:not(.button-primary):not(.delete):hover {
+	background: var(--que-teal-wash);
+	color: var(--que-ink);
+}
+
+.proadvanced-update-emails .button.delete {
+	border-color: #e6b8b8;
+	background: #fff;
+	color: var(--que-red);
+}
+
+.proadvanced-update-emails .button.delete:hover {
+	border-color: var(--que-red-line);
+	background: var(--que-red-wash);
+	color: var(--que-red);
+}
+
+.proadvanced-update-emails .button:focus {
+	outline: none;
+	box-shadow: var(--que-focus);
+}
+
+/* ---------- Save bar ---------- */
+
+.proadvanced-update-emails-savebar {
+	position: sticky;
+	bottom: 0;
+	z-index: 5;
+	margin-top: 8px;
+	padding: 20px 0 16px;
+	background: linear-gradient(to top, var(--que-canvas) 65%, rgba(240, 240, 241, 0));
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-savebar .button-primary {
+	min-height: 40px;
+	padding: 0 22px;
+	line-height: 38px;
+}
+
+/* ---------- Notes ---------- */
+
+.proadvanced-update-emails .proadvanced-update-emails-locked {
+	font-style: normal;
+	color: #996800;
+}
+
+.proadvanced-update-emails .notice.inline {
+	margin: 0 0 16px;
+}
+
+/* ---------- Update log ---------- */
+
+.proadvanced-update-emails-logbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+	align-items: center;
+	justify-content: space-between;
+	margin: 0 0 16px;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-logbar-text {
+	max-width: 72ch;
+	margin: 0;
+	color: var(--que-muted);
+}
+
+.proadvanced-update-emails-logbar-actions {
+	display: flex;
+	gap: 16px;
+	align-items: center;
+}
+
+.proadvanced-update-emails .proadvanced-update-emails-clear-log {
+	display: inline;
+}
+
+.proadvanced-update-emails-pages {
+	display: flex;
+	gap: 4px;
+	align-items: center;
+}
+
+.proadvanced-update-emails-pages .page-numbers {
+	min-width: 32px;
+	padding: 6px 10px;
+	border-radius: 8px;
+	color: var(--que-ink);
+	text-align: center;
+	text-decoration: none;
+	font-variant-numeric: tabular-nums;
+}
+
+.proadvanced-update-emails-pages a.page-numbers:hover {
+	background: #fff;
+	color: var(--que-ink);
+}
+
+.proadvanced-update-emails-pages .page-numbers.current {
+	background: var(--que-ink);
+	color: #fff;
+	font-weight: 600;
+}
+
+.proadvanced-update-emails-logwrap {
+	overflow-x: auto;
+	border: 1px solid var(--que-line);
+	border-radius: var(--que-radius);
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(29, 41, 57, 0.04);
+}
+
+.proadvanced-update-emails-log {
+	width: 100%;
+	border-spacing: 0;
+	border-collapse: separate;
+	font-size: 13px;
+}
+
+.proadvanced-update-emails-log th {
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--que-line);
+	background: #f7f9fb;
+	color: var(--que-muted);
+	font-size: 12px;
+	font-weight: 600;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.proadvanced-update-emails-log td {
+	padding: 14px 16px;
+	vertical-align: top;
+	color: var(--que-ink-soft);
+}
+
+.proadvanced-update-emails-log tbody tr + tr td {
+	border-top: 1px solid var(--que-line-soft);
+}
+
+/* A coloured edge marks the rows that need a look. */
+.proadvanced-update-emails-log .proadvanced-update-emails-row-failed td:first-child {
+	box-shadow: inset 3px 0 0 var(--que-red-line);
+}
+
+.proadvanced-update-emails-log .proadvanced-update-emails-row-rolled-back td:first-child {
+	box-shadow: inset 3px 0 0 var(--que-amber-line);
+}
+
+.proadvanced-update-emails-col-when {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.proadvanced-update-emails-date {
+	display: block;
+	color: var(--que-ink);
+	font-weight: 500;
+}
+
+.proadvanced-update-emails-time {
+	display: block;
+	margin-top: 2px;
+	color: var(--que-muted);
+}
+
+.proadvanced-update-emails-col-item {
+	min-width: 220px;
+}
+
+.proadvanced-update-emails-col-item strong {
+	display: block;
+	color: var(--que-ink);
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.proadvanced-update-emails-item-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 8px;
+	align-items: center;
+	margin-top: 4px;
+}
+
+.proadvanced-update-emails-type {
+	padding: 1px 7px;
+	border-radius: 4px;
+	background: #eef1f5;
+	color: var(--que-ink-soft);
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+}
+
+.proadvanced-update-emails-type-core {
+	background: var(--que-ink);
+	color: #fff;
+}
+
+.proadvanced-update-emails-file {
+	color: var(--que-muted);
+	font-size: 12px;
+	word-break: break-all;
+}
+
+.proadvanced-update-emails-version {
+	display: inline-flex;
+	gap: 8px;
+	align-items: baseline;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.proadvanced-update-emails-version-old {
+	color: var(--que-muted);
+}
+
+.proadvanced-update-emails-version-to::before {
+	content: "\2192";
+	color: var(--que-teal-track);
+	font-weight: 600;
+}
+
+.proadvanced-update-emails-version-new {
+	color: var(--que-ink);
+	font-weight: 600;
+}
+
+.proadvanced-update-emails-result {
+	display: inline-flex;
+	gap: 6px;
+	align-items: center;
+	padding: 2px 10px 2px 8px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 18px;
+	white-space: nowrap;
+}
+
+.proadvanced-update-emails-result::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.proadvanced-update-emails-result-success {
+	background: var(--que-teal-wash);
+	color: #0c6b60;
+}
+
+.proadvanced-update-emails-result-failed {
+	background: var(--que-red-wash);
+	color: var(--que-red);
+}
+
+.proadvanced-update-emails-result-rolled-back {
+	background: var(--que-amber-wash);
+	color: var(--que-amber);
+}
+
+.proadvanced-update-emails-trigger {
+	white-space: nowrap;
+}
+
+.proadvanced-update-emails-trigger-external {
+	color: var(--que-teal-text);
+	font-weight: 600;
+}
+
+.proadvanced-update-emails-col-details {
+	min-width: 180px;
+	max-width: 42ch;
+	color: var(--que-muted);
+}
+
+.proadvanced-update-emails-log .proadvanced-update-emails-empty td {
+	padding: 48px 24px;
+	color: var(--que-muted);
+	text-align: center;
+}
+
+.proadvanced-update-emails-empty strong {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--que-ink);
+	font-size: 14px;
+}
+
+/* ---------- Narrower screens ---------- */
 
 @media screen and (max-width: 1100px) {
 
@@ -78,70 +737,146 @@
 
 @media screen and (max-width: 782px) {
 
-	.proadvanced-update-emails-card .form-table th {
+	.proadvanced-update-emails-masthead {
+		margin-top: 8px;
+		padding: 20px 16px 0;
+		border-radius: 12px;
+	}
+
+	.proadvanced-update-emails-mark {
+		width: 40px;
+		height: 40px;
+	}
+
+	.proadvanced-update-emails-mark::before {
+		top: 6px;
+		left: 5px;
+	}
+
+	.proadvanced-update-emails-tabs {
+		margin-left: 0;
+	}
+
+	.proadvanced-update-emails .proadvanced-update-emails-tab {
+		flex: 1;
+		justify-content: center;
+		padding: 12px 10px;
+	}
+
+	.proadvanced-update-emails-card-head {
+		padding: 16px 16px 4px;
+	}
+
+	.proadvanced-update-emails .proadvanced-update-emails-card .form-table th {
 		width: auto;
-		padding-bottom: 0;
+		padding: 16px 16px 0;
 	}
 
-	.proadvanced-update-emails-tag {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 2px;
-	}
-}
-
-.proadvanced-update-emails .proadvanced-update-emails-locked {
-	font-style: normal;
-	color: #996800;
-}
-
-.proadvanced-update-emails .proadvanced-update-emails-clear-log {
-	display: inline;
-}
-
-.proadvanced-update-emails-log td {
-	vertical-align: top;
-}
-
-.proadvanced-update-emails-log th,
-.proadvanced-update-emails-log td:first-child {
-	white-space: nowrap;
-}
-
-.proadvanced-update-emails-log td:nth-child(3) {
-	min-width: 220px;
-}
-
-@media screen and (max-width: 782px) {
-
-	.proadvanced-update-emails-log th,
-	.proadvanced-update-emails-log td:first-child {
-		white-space: normal;
+	.proadvanced-update-emails .proadvanced-update-emails-card .form-table td {
+		padding: 8px 16px 16px;
 	}
 
-	.proadvanced-update-emails-log td:nth-child(3) {
+	.proadvanced-update-emails .proadvanced-update-emails-tag input[type="text"] {
+		max-width: none;
+	}
+
+	.proadvanced-update-emails-logbar-actions {
+		width: 100%;
+		justify-content: space-between;
+	}
+
+	/* The log turns into one block per update, each cell labelled. */
+	.proadvanced-update-emails-logwrap {
+		overflow: visible;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	.proadvanced-update-emails-log,
+	.proadvanced-update-emails-log tbody,
+	.proadvanced-update-emails-log tr,
+	.proadvanced-update-emails-log td {
+		display: block;
+	}
+
+	.proadvanced-update-emails-log thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+	}
+
+	.proadvanced-update-emails-log tbody tr {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		margin-bottom: 12px;
+		overflow: hidden;
+		border: 1px solid var(--que-line);
+		border-radius: var(--que-radius);
+		background: #fff;
+	}
+
+	.proadvanced-update-emails-log tbody tr + tr td {
+		border-top: 0;
+	}
+
+	.proadvanced-update-emails-log td {
 		min-width: 0;
+		max-width: none;
+		padding: 10px 14px;
+	}
+
+	.proadvanced-update-emails-log td::before {
+		content: attr(data-label);
+		display: block;
+		margin-bottom: 2px;
+		color: var(--que-muted);
+		font-size: 12px;
+	}
+
+	.proadvanced-update-emails-log .proadvanced-update-emails-col-item,
+	.proadvanced-update-emails-log .proadvanced-update-emails-col-details {
+		grid-column: 1 / -1;
+	}
+
+	.proadvanced-update-emails-log .proadvanced-update-emails-col-item {
+		order: -1;
+		border-bottom: 1px solid var(--que-line-soft);
+	}
+
+	.proadvanced-update-emails-log .proadvanced-update-emails-col-details:empty {
+		display: none;
+	}
+
+	.proadvanced-update-emails-log .proadvanced-update-emails-row-failed td:first-child,
+	.proadvanced-update-emails-log .proadvanced-update-emails-row-rolled-back td:first-child {
+		box-shadow: none;
+	}
+
+	.proadvanced-update-emails-log .proadvanced-update-emails-row-failed {
+		border-left: 3px solid var(--que-red-line);
+	}
+
+	.proadvanced-update-emails-log .proadvanced-update-emails-row-rolled-back {
+		border-left: 3px solid var(--que-amber-line);
+	}
+
+	.proadvanced-update-emails-log .proadvanced-update-emails-empty {
+		display: block;
+	}
+
+	.proadvanced-update-emails-log .proadvanced-update-emails-empty td::before {
+		display: none;
 	}
 }
 
-.proadvanced-update-emails-result {
-	display: inline-block;
-	padding: 1px 8px;
-	border-radius: 3px;
-	font-weight: 600;
-	white-space: nowrap;
-}
+@media (prefers-reduced-motion: reduce) {
 
-.proadvanced-update-emails-result-success {
-	background: #edfaef;
-	color: #005c12;
-}
-
-.proadvanced-update-emails-result-failed {
-	background: #fcf0f1;
-	color: #8a2424;
-}
-
-.proadvanced-update-emails-result-rolled-back {
-	background: #fcf9e8;
-	color: #6e4c00;
+	.proadvanced-update-emails .proadvanced-update-emails-toggle,
+	.proadvanced-update-emails .proadvanced-update-emails-toggle::before,
+	.proadvanced-update-emails .proadvanced-update-emails-tab {
+		transition: none;
+	}
 }

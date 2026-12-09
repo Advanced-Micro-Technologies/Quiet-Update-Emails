@@ -16,10 +16,12 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 // Single site: regular options.
 delete_option( 'proadvanced_update_emails_settings' );
 delete_option( 'proadvanced_update_emails_log' );
+delete_option( 'proadvanced_update_emails_core_version' );
 
 // Multisite: network options. On a single site these calls fall back to delete_option().
 delete_site_option( 'proadvanced_update_emails_settings' );
 delete_site_option( 'proadvanced_update_emails_log' );
+delete_site_option( 'proadvanced_update_emails_core_version' );
 
 // A write lock left behind by a request that died, if any.
 delete_option( 'proadvanced_update_emails_log.lock' );

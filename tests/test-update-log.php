@@ -6,6 +6,7 @@
  */
 
 use ProAdvanced\UpdateEmails\Update_Log;
+use ProAdvanced\UpdateEmails\Update_Tracker;
 
 /**
  * Update log recording.
@@ -353,5 +354,107 @@ class Test_Update_Log extends QUE_TestCase {
 		$this->assertCount( 1, $entries );
 		$this->assertSame( 'hello.php', $entries[0]['item'] );
 		$this->assertSame( 'manual', $entries[0]['mode'] );
+	}
+
+	/**
+	 * Removes the recorded core version, as on a site that never ran 3.1.
+	 *
+	 * @return void
+	 */
+	private function forget_core_version() {
+		if ( is_multisite() ) {
+			delete_site_option( Update_Log::CORE_VERSION_OPTION );
+		} else {
+			delete_option( Update_Log::CORE_VERSION_OPTION );
+		}
+	}
+
+	public function test_first_run_records_the_core_version_without_logging() {
+		$this->forget_core_version();
+
+		( new Update_Tracker() )->record_external_core_update( '7.1.5' );
+
+		$this->assertSame( '7.1.5', Update_Log::get_known_core_version() );
+		$this->assertSame( array(), Update_Log::get_entries() );
+	}
+
+	public function test_core_update_made_outside_wordpress_is_logged_as_external() {
+		Update_Log::set_known_core_version( '7.1.5' );
+
+		$tracker = new Update_Tracker();
+		$tracker->record_external_core_update( '7.2' );
+		// Later requests on the same version log nothing more.
+		$tracker->record_external_core_update( '7.2' );
+
+		$this->assertSame(
+			array(
+				array(
+					'type'   => 'core',
+					'item'   => '',
+					'name'   => 'WordPress',
+					'old'    => '7.1.5',
+					'new'    => '7.2',
+					'result' => 'success',
+					'mode'   => 'external',
+					'code'   => 'external',
+					'note'   => '',
+				),
+			),
+			$this->entries_without_time()
+		);
+		$this->assertSame( '7.2', Update_Log::get_known_core_version() );
+	}
+
+	public function test_change_already_recorded_by_another_request_is_not_logged_twice() {
+		Update_Log::set_known_core_version( '7.1.5' );
+
+		// Another request recorded 7.2 straight in the database; this one still has 7.1.5 cached.
+		global $wpdb;
+		if ( is_multisite() ) {
+			$wpdb->update( $wpdb->sitemeta, array( 'meta_value' => '7.2' ), array( 'meta_key' => Update_Log::CORE_VERSION_OPTION ) );
+		} else {
+			$wpdb->update( $wpdb->options, array( 'option_value' => '7.2' ), array( 'option_name' => Update_Log::CORE_VERSION_OPTION ) );
+		}
+		$this->assertSame( '7.1.5', Update_Log::get_known_core_version() );
+
+		( new Update_Tracker() )->record_external_core_update( '7.2' );
+
+		$this->assertSame( array(), Update_Log::get_entries() );
+	}
+
+	public function test_core_update_made_by_wordpress_is_not_also_logged_as_external() {
+		Update_Log::set_known_core_version( '7.1.5' );
+		remove_action( '_core_updated_successfully', '_redirect_to_about_wordpress' );
+
+		do_action( '_core_updated_successfully', '7.2' );
+		Update_Log::clear();
+
+		// The next request starts on 7.2.
+		( new Update_Tracker() )->record_external_core_update( '7.2' );
+
+		$this->assertSame( array(), Update_Log::get_entries() );
+		$this->assertSame( '7.2', Update_Log::get_known_core_version() );
+	}
+
+	public function test_external_core_change_is_not_logged_when_the_log_is_disabled_but_is_still_recorded() {
+		$this->save_settings( array( 'log_enabled' => false ) );
+		Update_Log::set_known_core_version( '7.1.5' );
+
+		( new Update_Tracker() )->record_external_core_update( '7.2' );
+
+		$this->assertSame( array(), Update_Log::get_entries() );
+		$this->assertSame( '7.2', Update_Log::get_known_core_version() );
+	}
+
+	public function test_nothing_is_logged_as_external_while_wordpress_updates_core_itself() {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+		Update_Log::set_known_core_version( '7.1.5' );
+
+		WP_Upgrader::create_lock( 'core_updater', 15 * MINUTE_IN_SECONDS );
+		( new Update_Tracker() )->record_external_core_update( '7.2' );
+		WP_Upgrader::release_lock( 'core_updater' );
+
+		$this->assertSame( array(), Update_Log::get_entries() );
+		$this->assertSame( '7.1.5', Update_Log::get_known_core_version() );
 	}
 }

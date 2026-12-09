@@ -27,6 +27,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  * without that action because nothing was updated, the end of the
  * `wp_maybe_auto_update` event closes it.
  *
+ * Core updates made outside WordPress's updater (by the host, as WP Engine
+ * and other managed hosts do, or by replacing the files) fire none of these
+ * hooks. They are found by remembering the core version seen last: when a
+ * request starts on a different version and WordPress's own updater did not
+ * make the change, the change is logged with the mode "external". It is
+ * logged when the site next loads, so the time shown is when it was noticed.
+ * Nothing is logged while WordPress's own core updater holds its lock, because
+ * the new files are in place a moment before WordPress announces the update.
+ *
  * Known limits, where WordPress gives plugins nothing reliable to go on:
  *
  * - A manual core update that fails after the download is logged as failed
@@ -100,6 +109,64 @@ class Update_Tracker {
 		add_action( 'upgrader_overwrote_package', array( $this, 'on_overwrote_package' ), 10, 3 );
 
 		add_action( 'shutdown', array( $this, 'flush_all' ) );
+
+		add_action( 'wp_loaded', array( $this, 'on_loaded' ) );
+	}
+
+	/**
+	 * Checks once per request whether core was changed outside WordPress's updater.
+	 *
+	 * @return void
+	 */
+	public function on_loaded() {
+		$this->record_external_core_update( $this->running_core );
+	}
+
+	/**
+	 * Logs a core version change that WordPress's own updater did not make.
+	 *
+	 * The first time it runs (a new install of this plugin, or an upgrade from
+	 * a version that did not record the core version) it only records the
+	 * version, because there is nothing to compare with.
+	 *
+	 * @param string $running Core version this request is running.
+	 * @return void
+	 */
+	public function record_external_core_update( $running ) {
+		$running = is_scalar( $running ) ? (string) $running : '';
+
+		// Cheap comparison first: nothing to do on almost every request.
+		if ( '' === $running || Update_Log::get_known_core_version() === $running ) {
+			return;
+		}
+
+		// WordPress is updating core itself; _core_updated_successfully records the new version.
+		if ( Update_Log::is_core_update_running() ) {
+			return;
+		}
+
+		$previous = Update_Log::swap_known_core_version( $running );
+
+		if ( '' === $previous ) {
+			return;
+		}
+
+		Update_Log::add(
+			array(
+				array(
+					't'      => time(),
+					'type'   => 'core',
+					'item'   => '',
+					'name'   => 'WordPress',
+					'old'    => $previous,
+					'new'    => $running,
+					'result' => 'success',
+					'mode'   => 'external',
+					'code'   => 'external',
+					'note'   => '',
+				),
+			)
+		);
 	}
 
 	/**
@@ -337,6 +404,9 @@ class Update_Tracker {
 	public function on_core_updated( $version = '' ) {
 		$version = is_scalar( $version ) ? (string) $version : '';
 		$key     = $this->key( 'core', '' );
+
+		// WordPress made this change itself, so the next request must not log it as external.
+		Update_Log::set_known_core_version( $version );
 
 		if ( $this->auto ) {
 			/*

@@ -2,7 +2,7 @@
 
 Silences the routine "update succeeded" emails WordPress sends after automatic updates, keeps the failure alerts, and logs every core, plugin and theme update.
 
-Version 3.0.2. Successor to [Disable Auto-Update Success Emails](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/eda95e306c6c733d480010a2ba6df418b8911fd8/disable_update_emails) 2.1, whose code stays in the history of the [Wordpress-Plugins](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins) repository, where this plugin also lived until version 3.0.1.
+Version 3.1.0. Successor to [Disable Auto-Update Success Emails](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/eda95e306c6c733d480010a2ba6df418b8911fd8/disable_update_emails) 2.1, whose code stays in the history of the [Wordpress-Plugins](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins) repository, where this plugin also lived until version 3.0.1.
 
 **Available in the WordPress.org plugin directory: [wordpress.org/plugins/quiet-update-emails](https://wordpress.org/plugins/quiet-update-emails/).** See [Installation](#installation).
 
@@ -41,7 +41,7 @@ Out of scope: recovery-mode emails and every non-update email (new users, passwo
 - WordPress 5.5.1 or later
 - PHP 7.0 or later
 
-Tested up to WordPress 7.1.
+Tested up to WordPress 7.2.
 
 ---
 
@@ -110,6 +110,7 @@ wp option delete proadvanced_update_emails_settings
 
 ```bash
 wp option delete proadvanced_update_emails_log
+wp option delete proadvanced_update_emails_core_version
 ```
 
 ```bash
@@ -124,13 +125,13 @@ wp cron event delete proadvanced_update_emails_prune_log
 
 **Settings → Update Emails** on a single site (requires `manage_options`). On multisite the screen is under **Network Admin → Settings → Update Emails** (requires `manage_network_options`), and both the settings and the log are network-wide.
 
-The Settings tab is laid out as cards in two columns: Emails on the left; Delivery, Update log and Test email on the right. On narrower screens the cards stack in one column.
+The Settings tab is laid out as cards in two columns: Emails on the left; Delivery, Update log and Test email on the right. On narrower screens the cards stack in one column. Every email has a switch, with "Sent" or "Silenced" beside it. The header above the tabs sums up how many emails are silenced and how many entries the log holds.
 
 Nothing is stored in the database until you save the screen. Until then the defaults in code apply.
 
 | Card | Setting on screen | Key | Default | What it does |
 |---|---|---|---|---|
-| Emails | WordPress core: Update succeeded | `core_success` | off | Ticked: leave the email to WordPress. Unticked: suppress it. |
+| Emails | WordPress core: Update succeeded | `core_success` | off | On ("Sent"): leave the email to WordPress. Off ("Silenced"): suppress it. |
 | Emails | WordPress core: Update failed | `core_fail` | on | Same. |
 | Emails | WordPress core: Critical failure | `core_critical` | on | Same. |
 | Emails | WordPress core: New version available, not installed automatically | `core_available` | on | Same. |
@@ -219,13 +220,15 @@ The filter receives the saved settings merged over the defaults. Unknown keys an
 
 ## Update log
 
-**Settings → Update Emails → Update log** shows a paginated table of every core, plugin and theme update, automatic or manual (dashboard, WP-CLI or an uploaded ZIP that replaces an installed plugin or theme): date and time, what was updated, old and new version, result (succeeded, failed, or failed and rolled back) and whether it was automatic or manual. **Clear log** empties it.
+**Settings → Update Emails → Update log** shows a paginated table of every core, plugin and theme update, automatic or manual (dashboard, WP-CLI or an uploaded ZIP that replaces an installed plugin or theme), plus core updates made outside WordPress: date and time, what was updated, old and new version, result (succeeded, failed, or failed and rolled back) and the trigger (Automatic, Manual or External). Failed rows are marked with a coloured edge. On phones each entry becomes its own block. **Clear log** empties it.
 
 - **Retention is 90 days.** Older entries are deleted by a daily scheduled event, and also every time an entry is written and every time the log is viewed, so retention holds even where WP-Cron is unreliable.
 - The log is stored in one option, `proadvanced_update_emails_log`, which is not autoloaded. There are no custom database tables. As a safety net the log never holds more than 500 entries; the oldest are dropped first.
 - One update produces one entry. Automatic updates also fire WordPress's general upgrader hooks; the plugin takes the result from the automatic updater and discards what it saw on the general hooks.
 
 - **Simultaneous updates are safe.** Adding an entry means reading the log, appending and writing it back, so each write takes a short lock (WordPress's own upgrader lock) and re-reads the log from the database first. Two updates that finish at the same moment, including on different sites of a multisite network, both get logged. If the lock cannot be had within 3 seconds the entry is written anyway, and a lock left by a request that died is ignored after 30 seconds.
+
+- **Core updates made outside WordPress are logged too.** Managed hosts such as WP Engine update core with their own tools, and someone can replace the files by hand; neither fires any WordPress hook. The plugin keeps the core version it saw last in the option `proadvanced_update_emails_core_version` (autoloaded, so checking it costs no query on a single site). When a request starts on a different version that WordPress's own updater did not install, the change is logged with the trigger **External**, a "Succeeded" result and the old and new version. The time is when the site next loaded after the change, not when the host made it. Only one request records it, even when many arrive at once. The first load after installing or upgrading to 3.1.0 only records the version.
 
 ### Limits
 
@@ -266,7 +269,7 @@ The one behaviour change to be aware of: the old plugin suppressed the "a new ve
 
 ## Uninstalling
 
-Deactivating removes the daily clean-up event. Deleting the plugin from the Plugins screen also deletes both options (`proadvanced_update_emails_settings` and `proadvanced_update_emails_log`; network options on multisite). Default email behaviour returns immediately. For a must-use install, see the manual clean-up commands above.
+Deactivating removes the daily clean-up event. Deleting the plugin from the Plugins screen also deletes its options (`proadvanced_update_emails_settings`, `proadvanced_update_emails_log` and `proadvanced_update_emails_core_version`; network options on multisite). Default email behaviour returns immediately. For a must-use install, see the manual clean-up commands above.
 
 ---
 
@@ -300,6 +303,12 @@ WP_MULTISITE=1 vendor/bin/phpunit   # the same tests on multisite
 ---
 
 ## Changelog
+
+### 3.1.0
+
+- New: core updates made outside WordPress, for example by WP Engine or another managed host, are recorded in the update log with the trigger "External". The plugin remembers the core version it saw last and logs a change that WordPress's own updater did not make. Only one request logs it, even when many notice the change at once.
+- New: redesigned settings screen and update log, in the plugin's navy and teal. Email settings are switches labelled "Sent" or "Silenced", a header sums up what is silenced, and Save changes stays in view while scrolling. The log merges the version columns into "old → new", marks failed and rolled-back rows, and turns into one block per entry on phones. No images or external files are loaded.
+- Tested with WordPress 7.2.
 
 ### 3.0.2
 

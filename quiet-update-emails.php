@@ -3,7 +3,7 @@
  * Plugin Name:       Quiet Update Emails
  * Plugin URI:        https://github.com/Advanced-Micro-Technologies/Quiet-Update-Emails
  * Description:       Silences routine automatic update emails, keeps the failure alerts, and logs every core, plugin and theme update.
- * Version:           3.0.2
+ * Version:           3.1.0
  * Requires at least: 5.5.1
  * Requires PHP:      7.0
  * Author:            Advanced Micro Technologies, LLC
@@ -42,7 +42,7 @@ if ( defined( 'PROADVANCED_UPDATE_EMAILS_VERSION' ) ) {
 	return;
 }
 
-define( 'PROADVANCED_UPDATE_EMAILS_VERSION', '3.0.2' );
+define( 'PROADVANCED_UPDATE_EMAILS_VERSION', '3.1.0' );
 define( 'PROADVANCED_UPDATE_EMAILS_FILE', __FILE__ );
 
 require_once __DIR__ . '/includes/class-settings.php';

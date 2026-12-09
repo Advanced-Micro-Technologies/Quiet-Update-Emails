@@ -2,8 +2,8 @@
 Contributors: webshaun
 Tags: auto-update, email, notifications, updates, update log
 Requires at least: 5.5.1
-Tested up to: 7.1
-Stable tag: 3.0.2
+Tested up to: 7.2
+Stable tag: 3.1.0
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -25,7 +25,7 @@ Quiet Update Emails switches off the routine "everything worked" emails and leav
 * **A switch for every update email.** Turn each one on or off from one screen.
 * **Alerts sent where you want them.** Send update emails to one or more addresses instead of the site admin address.
 * **Subject tags for inbox rules.** Optionally start subjects with `[UPDATE FAILED]`, `[UPDATE AVAILABLE]` or `[UPDATE OK]`. The tags can be edited.
-* **An update log.** Every core, plugin and theme update, automatic or manual, with old and new version and the result. Entries are kept for 90 days, and the log never holds more than 500 entries.
+* **An update log.** Every core, plugin and theme update, automatic, manual or made by your host, with old and new version and the result. Entries are kept for 90 days, and the log never holds more than 500 entries.
 * **A test email button** that shows the real mail error if sending fails.
 * **A Site Health entry** showing which emails are suppressed and who receives the rest.
 
@@ -51,7 +51,7 @@ Quiet Update Emails switches off the routine "everything worked" emails and leav
 
 = Privacy =
 
-The plugin makes no external requests, loads nothing from other servers and does not track anything. Its settings and the update log are stored in two options in your own database.
+The plugin makes no external requests, loads nothing from other servers and does not track anything. Its settings, the update log and the last seen core version are stored in three options in your database.
 
 = Development =
 
@@ -107,6 +107,10 @@ Entries are deleted after 90 days, and the log never holds more than 500 entries
 
 It records what WordPress tells plugins. A manual core update that fails is logged without a reason, because WordPress shows the reason on screen only. A manual update that stops during download is logged as "did not finish". Whether WordPress restored the old version after a failed manual plugin or theme update is not detected; rollbacks are recorded for automatic updates.
 
+= Does the log catch core updates made by my host? =
+
+Yes. Hosts such as WP Engine update core outside WordPress's updater. The plugin notices the new version on the next page load and logs it with the trigger "External".
+
 = Does silence now mean everything is fine? =
 
 Not on its own. No email can mean "updates worked" or "updates never ran". Check the update log or Site Health now and then, and use the test email button to make sure the site can send mail at all.
@@ -117,16 +121,21 @@ Activate Quiet Update Emails, then deactivate and delete the old plugin. While b
 
 = What is removed when I delete the plugin? =
 
-Both options (settings and log) and the daily clean-up event.
+Its options (settings, log and the last seen core version) and the daily clean-up event.
 
 == Screenshots ==
 
 1. The Settings tab: a switch for every update email, the recipient override, subject tags and the test email button.
-2. The update log: every core, plugin and theme update with old and new version, the result, and whether it was automatic or manual.
+2. The update log: every core, plugin and theme update with old and new version, the result, and whether it was automatic, manual or made outside WordPress.
 3. The Site Health entry lists which update emails are suppressed and who receives the rest.
 4. Settings fixed with the `PROADVANCED_UPDATE_EMAILS` constant are shown read-only.
 
 == Changelog ==
+
+= 3.1.0 =
+* New: core updates made by your host (WP Engine, for example) are logged with the trigger "External".
+* New: redesigned settings screen and update log, with sent/silenced switches, marked failures and a phone layout.
+* Tested with WordPress 7.2.
 
 = 3.0.2 =
 * Fixed: a WP-CLI `wp option update` with only some settings no longer resets the others to their defaults.
@@ -151,6 +160,9 @@ Both options (settings and log) and the daily clean-up event.
 * New: configuration by constant, filter or WP-CLI.
 
 == Upgrade Notice ==
+
+= 3.1.0 =
+Logs core updates made by your host and redesigns the settings screen and update log. No settings change.
 
 = 3.0.2 =
 Fixes four small update log and settings issues, including a WP-CLI settings update that could reset other saved settings. No settings change.
