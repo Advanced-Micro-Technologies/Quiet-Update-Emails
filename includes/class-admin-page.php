@@ -730,7 +730,17 @@ class Admin_Page {
 				'<code>PROADVANCED_UPDATE_EMAILS</code>'
 			);
 			echo '</p>';
-		} elseif ( $all[ $key ] !== $stored[ $key ] ) {
+		} elseif ( in_array( $key, Settings::get_ignored_constant_keys(), true ) ) {
+			echo '<p class="description proadvanced-update-emails-locked">';
+			printf(
+				/* translators: %s: name of a PHP constant. */
+				esc_html__( 'The %s constant sets a value that is not valid here, so it is ignored.', 'quiet-update-emails' ),
+				'<code>PROADVANCED_UPDATE_EMAILS</code>'
+			);
+			echo '</p>';
+		}
+
+		if ( ! Settings::is_locked( $key ) && $all[ $key ] !== $stored[ $key ] ) {
 			echo '<p class="description proadvanced-update-emails-locked">';
 			printf(
 				/* translators: 1: name of a filter hook, 2: the value in effect. */

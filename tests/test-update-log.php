@@ -420,6 +420,8 @@ class Test_Update_Log extends QUE_TestCase {
 		( new Update_Tracker() )->record_external_core_update( '7.2' );
 
 		$this->assertSame( array(), Update_Log::get_entries() );
+		// The stale cached copy was corrected, so later requests stop at the cheap comparison.
+		$this->assertSame( '7.2', Update_Log::get_known_core_version() );
 	}
 
 	public function test_core_update_made_by_wordpress_is_not_also_logged_as_external() {
@@ -456,5 +458,20 @@ class Test_Update_Log extends QUE_TestCase {
 
 		$this->assertSame( array(), Update_Log::get_entries() );
 		$this->assertSame( '7.1.5', Update_Log::get_known_core_version() );
+	}
+
+	public function test_deactivating_from_a_sub_site_removes_the_main_sites_pruning_event() {
+		if ( ! is_multisite() ) {
+			$this->markTestSkipped( 'Multisite only.' );
+		}
+
+		wp_clear_scheduled_hook( Update_Log::CRON_HOOK );
+		wp_schedule_event( time() + HOUR_IN_SECONDS, 'daily', Update_Log::CRON_HOOK );
+
+		switch_to_blog( self::factory()->blog->create() );
+		Update_Log::unschedule();
+		restore_current_blog();
+
+		$this->assertFalse( wp_next_scheduled( Update_Log::CRON_HOOK ) );
 	}
 }

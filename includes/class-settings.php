@@ -157,16 +157,30 @@ class Settings {
 	/**
 	 * Returns the values fixed by the PROADVANCED_UPDATE_EMAILS constant.
 	 *
-	 * @return array Known keys only, not validated.
+	 * Values that are not valid for their setting are left out, because they
+	 * are ignored and so fix nothing. See get_ignored_constant_keys().
+	 *
+	 * @return array Known keys with acceptable values only.
 	 */
 	public static function get_constant() {
-		if ( ! defined( 'PROADVANCED_UPDATE_EMAILS' ) ) {
-			return array();
+		$constant = self::get_raw_constant();
+
+		foreach ( $constant as $key => $value ) {
+			if ( ! self::is_acceptable( $key, $value ) ) {
+				unset( $constant[ $key ] );
+			}
 		}
 
-		$constant = constant( 'PROADVANCED_UPDATE_EMAILS' );
+		return $constant;
+	}
 
-		return is_array( $constant ) ? array_intersect_key( $constant, self::defaults() ) : array();
+	/**
+	 * Returns the keys the constant sets to a value that is not valid, and is therefore ignored.
+	 *
+	 * @return string[]
+	 */
+	public static function get_ignored_constant_keys() {
+		return array_keys( array_diff_key( self::get_raw_constant(), self::get_constant() ) );
 	}
 
 	/**
@@ -376,6 +390,34 @@ class Settings {
 		$value       = str_replace( array( $placeholder, '%' ), array( '', $placeholder ), (string) $value );
 
 		return str_replace( $placeholder, '%', sanitize_text_field( $value ) );
+	}
+
+	/**
+	 * Returns the known keys of the PROADVANCED_UPDATE_EMAILS constant, not validated.
+	 *
+	 * @return array
+	 */
+	private static function get_raw_constant() {
+		if ( ! defined( 'PROADVANCED_UPDATE_EMAILS' ) ) {
+			return array();
+		}
+
+		$constant = constant( 'PROADVANCED_UPDATE_EMAILS' );
+
+		return is_array( $constant ) ? array_intersect_key( $constant, self::defaults() ) : array();
+	}
+
+	/**
+	 * Whether normalize() accepts a value rather than falling back.
+	 *
+	 * @param string $key   Setting key.
+	 * @param mixed  $value Raw value.
+	 * @return bool
+	 */
+	private static function is_acceptable( $key, $value ) {
+		$rejected = new \stdClass();
+
+		return self::normalize( $key, $value, $rejected ) !== $rejected;
 	}
 
 	/**

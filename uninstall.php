@@ -23,8 +23,20 @@ delete_site_option( 'proadvanced_update_emails_settings' );
 delete_site_option( 'proadvanced_update_emails_log' );
 delete_site_option( 'proadvanced_update_emails_core_version' );
 
+// On multisite the write lock and the daily event live on the main site, which
+// is not the current site when uninstalling from WP-CLI with a sub-site's --url.
+$proadvanced_update_emails_switched = false;
+if ( is_multisite() && ! is_main_site() ) {
+	switch_to_blog( get_main_site_id() );
+	$proadvanced_update_emails_switched = true;
+}
+
 // A write lock left behind by a request that died, if any.
 delete_option( 'proadvanced_update_emails_log.lock' );
 
 // The daily log pruning event.
 wp_clear_scheduled_hook( 'proadvanced_update_emails_prune_log' );
+
+if ( $proadvanced_update_emails_switched ) {
+	restore_current_blog();
+}

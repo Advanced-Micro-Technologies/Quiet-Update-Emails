@@ -274,4 +274,23 @@ class Test_Email_Filters extends QUE_TestCase {
 		$to = wp_list_pluck( $sent[0]->to, 0 );
 		$this->assertSame( array( 'ops@example.com', 'alerts@example.com' ), $to );
 	}
+
+	public function test_override_recipients_reach_other_filters_as_a_string() {
+		$this->save_settings( array( 'recipients' => 'ops@example.com, alerts@example.com' ) );
+
+		$email = apply_filters(
+			'auto_plugin_theme_update_email',
+			array(
+				'to'      => 'admin@example.org',
+				'subject' => 'Subject',
+				'body'    => 'Body',
+				'headers' => '',
+			),
+			'fail',
+			array(),
+			array()
+		);
+
+		$this->assertSame( 'ops@example.com, alerts@example.com', $email['to'] );
+	}
 }

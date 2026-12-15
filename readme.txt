@@ -3,7 +3,7 @@ Contributors: webshaun
 Tags: auto-update, email, notifications, updates, update log
 Requires at least: 5.5.1
 Tested up to: 7.2
-Stable tag: 3.1.0
+Stable tag: 3.1.1
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -132,6 +132,13 @@ Its options (settings, log and the last seen core version) and the daily clean-u
 
 == Changelog ==
 
+= 3.1.1 =
+* Fixed: with a persistent object cache, a stale cached core version no longer adds database work to every page load.
+* Fixed: a setting given an invalid value in the constant is no longer shown read-only; the screen says the value is ignored.
+* Fixed: on multisite, deactivating or deleting via WP-CLI from a sub-site now removes the daily log cleanup event.
+* Site Health now says how many update emails are suppressed.
+* Override recipients reach other plugins' email filters as a string, as WordPress passes them.
+
 = 3.1.0 =
 * New: core updates made by your host (WP Engine, for example) are logged with the trigger "External".
 * New: redesigned settings screen and update log. The menu entry is now Settings > Quiet Emails.
@@ -150,25 +157,13 @@ Its options (settings, log and the last seen core version) and the daily clean-u
 * Thanks to PeepSo for raising the question that led to this fix.
 
 = 3.0.0 =
-* New name. Successor to "Disable Auto-Update Success Emails" 2.1.
-* Changed: the "a new WordPress version is available" email is now sent by default. Version 2.1 suppressed it.
-* New: settings screen with a switch for every update email.
-* New: recipient override, optional subject tags, and a test email button.
-* New: update log for core, plugin and theme updates with 90-day retention.
-* New: Site Health entry and debug information.
-* New: multisite support with network-wide settings.
-* New: configuration by constant, filter or WP-CLI.
+* New name. Successor to "Disable Auto-Update Success Emails" 2.1. The "a new WordPress version is available" email is now sent by default.
+* New: settings screen, recipient override, subject tags, test email, update log, Site Health entry, multisite support, and configuration by constant, filter or WP-CLI.
 
 == Upgrade Notice ==
 
+= 3.1.1 =
+Fixes extra database work on every page load on some hosts with a persistent object cache, plus small settings and multisite fixes. No settings change.
+
 = 3.1.0 =
 Logs core updates made by your host and redesigns the settings screen and update log. No settings change.
-
-= 3.0.2 =
-Fixes four small update log and settings issues, including a WP-CLI settings update that could reset other saved settings. No settings change.
-
-= 3.0.1 =
-Fixes a rare case where an update log entry could be lost when two updates finished at the same moment. No settings change.
-
-= 3.0.0 =
-First release under this name. If you used Disable Auto-Update Success Emails, note that the "update available" email is now sent by default.
