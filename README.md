@@ -2,7 +2,7 @@
 
 Silences the routine "update succeeded" emails WordPress sends after automatic updates, keeps the failure alerts, and logs every core, plugin and theme update.
 
-Version 3.1.0. Successor to [Disable Auto-Update Success Emails](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/eda95e306c6c733d480010a2ba6df418b8911fd8/disable_update_emails) 2.1, whose code stays in the history of the [Wordpress-Plugins](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins) repository, where this plugin also lived until version 3.0.1.
+Version 3.1.1. Successor to [Disable Auto-Update Success Emails](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins/tree/eda95e306c6c733d480010a2ba6df418b8911fd8/disable_update_emails) 2.1, whose code stays in the history of the [Wordpress-Plugins](https://github.com/Advanced-Micro-Technologies/Wordpress-Plugins) repository, where this plugin also lived until version 3.0.1.
 
 **Available in the WordPress.org plugin directory: [wordpress.org/plugins/quiet-update-emails](https://wordpress.org/plugins/quiet-update-emails/).** See [Installation](#installation).
 
@@ -189,7 +189,7 @@ On multisite, use `wp site option` in place of `wp option`.
 
 ### `wp-config.php` constant
 
-Define `PROADVANCED_UPDATE_EMAILS` as an array in `wp-config.php` (above the "stop editing" line) or in a must-use file. Each key you include overrides that one setting; the rest stay editable. A field fixed this way is shown read-only on the settings screen with a note saying where it is set.
+Define `PROADVANCED_UPDATE_EMAILS` as an array in `wp-config.php` (above the "stop editing" line) or in a must-use file. Each key you include overrides that one setting; the rest stay editable. A field fixed this way is shown read-only on the settings screen with a note saying where it is set. A key with a value that is not valid for it is ignored, and its field stays editable with a note saying so.
 
 ```php
 define(
@@ -303,6 +303,14 @@ WP_MULTISITE=1 vendor/bin/phpunit   # the same tests on multisite
 ---
 
 ## Changelog
+
+### 3.1.1
+
+- Fixed: on sites with a persistent object cache (Redis, Memcached, as many managed hosts use), a cached copy of the recorded core version that had fallen behind the database was never corrected, so every page load took the update log's lock and read the database again. The first request that notices now corrects the cached copy.
+- Fixed: a setting given an invalid value in the `PROADVANCED_UPDATE_EMAILS` constant (for example `'debug_email' => 'always'`) was ignored but still shown read-only as if the constant set it. Such a field now stays editable, with a note that the constant's value is ignored, and *Site Health → Info* lists the ignored keys.
+- Fixed: on multisite, deactivating or uninstalling the plugin from WP-CLI with a sub-site's `--url` left the daily log pruning event (and any leftover log lock) on the main site. Both are now removed from the main site.
+- Changed: the Site Health status says how many of the nine update emails are suppressed, instead of "suppressing routine update emails" whenever any is.
+- Changed: override recipients are passed to the `auto_core_update_email`, `auto_plugin_theme_update_email` and `automatic_updates_debug_email` filters as a comma-separated string, the type WordPress itself passes, instead of an array. `wp_mail()` handles both.
 
 ### 3.1.0
 

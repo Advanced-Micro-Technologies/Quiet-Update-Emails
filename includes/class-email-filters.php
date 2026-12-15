@@ -218,7 +218,8 @@ class Email_Filters {
 		$recipients = Settings::parse_recipients( $settings['recipients'] );
 
 		if ( $recipients['valid'] ) {
-			$email['to'] = $recipients['valid'];
+			// A string, as WordPress itself passes, for other filters on these emails; wp_mail() splits it at the commas.
+			$email['to'] = implode( ', ', $recipients['valid'] );
 		}
 
 		if ( $settings['subject_tags']

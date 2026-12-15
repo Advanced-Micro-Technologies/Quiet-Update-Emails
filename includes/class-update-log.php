@@ -235,6 +235,13 @@ class Update_Log {
 			$known = self::read_core_version_from_database();
 
 			if ( $known === $version ) {
+				/*
+				 * Already recorded, so the copy this request read was out of date. With
+				 * a persistent object cache that copy is shared by every request, so
+				 * correct it here; otherwise each later request would end up here too.
+				 */
+				self::refresh_cached_core_version( $version );
+
 				return '';
 			}
 
@@ -297,10 +304,19 @@ class Update_Log {
 	/**
 	 * Removes the daily pruning event. Runs on deactivation.
 	 *
+	 * On multisite the event lives on the main site, which is not the current
+	 * site when the plugin is deactivated from WP-CLI with a sub-site's --url.
+	 *
 	 * @return void
 	 */
 	public static function unschedule() {
+		$switched = self::switch_to_main_site();
+
 		wp_clear_scheduled_hook( self::CRON_HOOK );
+
+		if ( $switched ) {
+			restore_current_blog();
+		}
 	}
 
 	/**
@@ -440,6 +456,35 @@ class Update_Log {
 		$value = maybe_unserialize( $value );
 
 		return is_scalar( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Replaces an out-of-date cached copy of the recorded core version.
+	 *
+	 * Calling update_option() would not help: it compares with the stale cached value,
+	 * writes a row that already holds the new value, sees no change and leaves
+	 * the cache alone.
+	 *
+	 * @param string $version Core version stored in the database.
+	 * @return void
+	 */
+	private static function refresh_cached_core_version( $version ) {
+		$network = Settings::is_network();
+
+		// Network options, and a single-site copy that is not autoloaded, are cached on their own.
+		self::forget_cached( self::CORE_VERSION_OPTION, $network );
+
+		if ( $network ) {
+			return;
+		}
+
+		// On a single site the option is autoloaded, so it also sits in the cached list of all autoloaded options.
+		$alloptions = wp_load_alloptions( true );
+
+		if ( is_array( $alloptions ) && isset( $alloptions[ self::CORE_VERSION_OPTION ] ) ) {
+			$alloptions[ self::CORE_VERSION_OPTION ] = $version;
+			wp_cache_set( 'alloptions', $alloptions, 'options' );
+		}
 	}
 
 	/**

@@ -59,7 +59,12 @@ class Site_Health {
 		$recipients = implode( ', ', Settings::effective_recipients() );
 
 		if ( $summary['suppressed'] ) {
-			$label = __( 'Quiet Update Emails is suppressing routine update emails', 'quiet-update-emails' );
+			$label = sprintf(
+				/* translators: 1: number of kinds of update email suppressed, 2: number of kinds this plugin controls. */
+				__( 'Quiet Update Emails is suppressing %1$s of %2$s update emails', 'quiet-update-emails' ),
+				number_format_i18n( count( $summary['suppressed'] ) ),
+				number_format_i18n( count( $summary['suppressed'] ) + count( $summary['sent'] ) )
+			);
 		} else {
 			$label = __( 'Quiet Update Emails is not suppressing any update emails', 'quiet-update-emails' );
 		}
@@ -117,6 +122,7 @@ class Site_Health {
 		$summary  = self::summary();
 		$settings = Settings::get_all();
 		$locked   = array_keys( Settings::get_constant() );
+		$ignored  = Settings::get_ignored_constant_keys();
 		$none     = __( 'None', 'quiet-update-emails' );
 		$enabled  = __( 'Enabled', 'quiet-update-emails' );
 		$disabled = __( 'Disabled', 'quiet-update-emails' );
@@ -156,6 +162,10 @@ class Site_Health {
 				'constant'      => array(
 					'label' => __( 'Settings fixed by the PROADVANCED_UPDATE_EMAILS constant', 'quiet-update-emails' ),
 					'value' => $locked ? implode( ', ', $locked ) : $none,
+				),
+				'ignored'       => array(
+					'label' => __( 'Invalid values in the PROADVANCED_UPDATE_EMAILS constant (ignored)', 'quiet-update-emails' ),
+					'value' => $ignored ? implode( ', ', $ignored ) : $none,
 				),
 				'old_plugin'    => array(
 					'label' => __( 'Disable Auto-Update Success Emails (older plugin) loaded', 'quiet-update-emails' ),
