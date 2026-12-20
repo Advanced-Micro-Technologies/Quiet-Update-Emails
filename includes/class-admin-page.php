@@ -247,10 +247,53 @@ class Admin_Page {
 		if ( ! get_settings_errors() ) {
 			add_settings_error( Settings::OPTION, 'settings_updated', __( 'Settings saved.', 'quiet-update-emails' ), 'success' );
 		}
-		set_transient( 'settings_errors', get_settings_errors(), 30 );
 
-		wp_safe_redirect( self::url( array( 'settings-updated' => 'true' ) ) );
+		// Not core's 'settings_errors' transient: on multisite that is an option of
+		// the main site, which its own Settings screens read and delete.
+		set_site_transient( self::network_notices_key(), get_settings_errors(), 30 );
+
+		wp_safe_redirect( self::url() );
 		exit;
+	}
+
+	/**
+	 * Name of the network transient that carries the current user's save
+	 * notices from the network save to the next view of the screen.
+	 *
+	 * @return string
+	 */
+	private static function network_notices_key() {
+		return 'proadvanced_update_emails_notices_' . get_current_user_id();
+	}
+
+	/**
+	 * Queues the notices left by the current user's last network save, so
+	 * settings_errors() prints them once.
+	 *
+	 * @return void
+	 */
+	private static function restore_network_notices() {
+		$key     = self::network_notices_key();
+		$notices = get_site_transient( $key );
+
+		if ( false === $notices ) {
+			return;
+		}
+
+		delete_site_transient( $key );
+
+		foreach ( (array) $notices as $notice ) {
+			if ( ! is_array( $notice ) || ! isset( $notice['setting'], $notice['code'], $notice['message'] ) ) {
+				continue;
+			}
+
+			add_settings_error(
+				$notice['setting'],
+				$notice['code'],
+				$notice['message'],
+				isset( $notice['type'] ) ? $notice['type'] : 'error'
+			);
+		}
 	}
 
 	/**
@@ -488,6 +531,7 @@ class Admin_Page {
 			<?php
 			// Settings pages on a single site print these through options-head.php.
 			if ( Settings::is_network() ) {
+				self::restore_network_notices();
 				settings_errors();
 			}
 
